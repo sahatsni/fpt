@@ -645,7 +645,13 @@ export default function TrialFOTYPage() {
 
   // Filtered Standings
   const filteredStandings = useMemo(() => {
-    const sourceList = denseRankedLeaderboard;
+    const sourceList =
+      sortBy === "poll"
+        ? [
+            ...denseRankedLeaderboard,
+            ...unplayedContestants.map((c) => ({ ...c, isUnplayed: true, rank: null })),
+          ]
+        : denseRankedLeaderboard;
     const totalN = contestants.length || 24;
     return sourceList
       .filter((item) => {
@@ -659,7 +665,7 @@ export default function TrialFOTYPage() {
           if (!matchesQuery) return false;
         }
         if (statusFilter !== "all") {
-          const evalStatus = evaluatePlayerStatus(item, sourceList, totalN);
+          const evalStatus = evaluatePlayerStatus(item, denseRankedLeaderboard, totalN);
           if (statusFilter === "playing" && evalStatus.statusClass !== "status-playing") return false;
           if (statusFilter === "qualified" && evalStatus.statusClass !== "status-qualified") return false;
           if (
@@ -682,7 +688,26 @@ export default function TrialFOTYPage() {
         }
         return (Number(a.tableOrder ?? a.rank) || 999) - (Number(b.tableOrder ?? b.rank) || 999);
       });
-  }, [denseRankedLeaderboard, contestants.length, searchQuery, sortBy, statusFilter, pollRankMap]);
+  }, [denseRankedLeaderboard, unplayedContestants, contestants.length, searchQuery, sortBy, statusFilter, pollRankMap]);
+
+  const findMatchedContestant = (item) => {
+    if (!item || !Array.isArray(contestants)) return null;
+    if (item.id !== undefined && item.id !== null) {
+      const byId = contestants.find((c) => String(c.id) === String(item.id));
+      if (byId) return byId;
+    }
+    const itemName = item.name?.trim();
+    if (itemName) {
+      const byName = contestants.find((c) => c.name?.trim() === itemName);
+      if (byName) return byName;
+    }
+    const itemNick = item.nickname?.trim();
+    if (itemNick) {
+      const byNick = contestants.find((c) => c.nickname?.trim() === itemNick);
+      if (byNick) return byNick;
+    }
+    return null;
+  };
 
   // Filtered Poll
   const filteredPoll = useMemo(() => {
@@ -1883,7 +1908,7 @@ export default function TrialFOTYPage() {
                                   textShadow: isTopSafe ? "none" : isPlaying ? "0 0 10px rgba(0, 229, 255, 0.8)" : "0 2px 6px rgba(0,0,0,0.8)",
                                 }}
                               >
-                                {item.waitingNextMatch ? "-" : isPlaying ? "LIVE" : sortBy === "order" ? (item.playOrder ?? "-") : (item.rank ?? "-")}
+                                {item.waitingNextMatch || item.isUnplayed ? "-" : isPlaying ? "LIVE" : sortBy === "order" ? (item.playOrder ?? "-") : (item.rank ?? "-")}
                               </span>
                             </div>
 
@@ -2148,19 +2173,19 @@ export default function TrialFOTYPage() {
                                   fontStyle: "italic",
                                   fontWeight: "900",
                                   fontSize: "22px",
-                                  color: item.waitingNextMatch
+                                  color: item.waitingNextMatch || item.isUnplayed
                                     ? "rgba(255,255,255,0.4)"
                                     : item.totalScore === 100
                                       ? "#52c41a"
                                       : "#ffd700",
-                                  textShadow: item.waitingNextMatch
+                                  textShadow: item.waitingNextMatch || item.isUnplayed
                                     ? "none"
                                     : item.totalScore === 100
                                       ? "0 0 14px rgba(82, 196, 26, 0.9)"
                                       : "0 0 12px rgba(255, 215, 0, 0.8)",
                                 }}
                               >
-                                {item.waitingNextMatch ? "-" : (item.totalScore ?? 0)}
+                                {item.waitingNextMatch || item.isUnplayed ? "-" : (item.totalScore ?? 0)}
                               </span>
                             </div>
                           </div>
@@ -2171,7 +2196,7 @@ export default function TrialFOTYPage() {
                 </div>
 
                 {/* Section: Contestants Awaiting Competition (Collapsible to keep standings fast & clean) */}
-                {unplayedContestants.length > 0 && (
+                {sortBy !== "poll" && unplayedContestants.length > 0 && (
                   <div style={{ marginTop: "24px" }}>
                     <button
                       type="button"
@@ -2663,12 +2688,7 @@ export default function TrialFOTYPage() {
                       </div>
                     ) : (
                       filteredWarmup.map((item, index) => {
-                        const matchedContestant = contestants.find(
-                          (c) =>
-                            (c.id && item.id && String(c.id) === String(item.id)) ||
-                            (c.name && item.name && (c.name.trim() === item.name.trim() || c.name.includes(item.name) || item.name.includes(c.name))) ||
-                            (c.nickname && item.nickname && c.nickname.trim() === item.nickname.trim())
-                        );
+                        const matchedContestant = findMatchedContestant(item);
                         const photo = item.image || matchedContestant?.image || null;
                         const isScheduled = Boolean(item.isScheduledAwaiting);
                         const isTop5 = !isScheduled && item.warmupRank !== null && item.warmupRank <= 5;
@@ -3563,12 +3583,7 @@ export default function TrialFOTYPage() {
                 }}
               >
                 {filteredPoll.map((item, index) => {
-                  const matchedContestant = contestants.find(
-                    (c) =>
-                      (c.name && item.name && (c.name.trim() === item.name.trim() || c.name.includes(item.name) || item.name.includes(c.name))) ||
-                      (c.nickname && item.nickname && c.nickname.trim() === item.nickname.trim()) ||
-                      (c.topic && item.topic && (c.topic.trim() === item.topic.trim() || item.topic.includes(c.topic) || c.topic.includes(item.topic)))
-                  );
+                  const matchedContestant = findMatchedContestant(item);
                   const photo = item.image || matchedContestant?.image || null;
                   const isTop5 = pollSortBy === "rank" && !isScoreHidden && Number(item.pollRank) <= 5;
                   const itemTotalScore = showWarmupTable
@@ -3844,13 +3859,8 @@ export default function TrialFOTYPage() {
                   </div>
                 ) : (
                   filteredPoll.map((item, index) => {
-                    const matchedContestant = contestants.find(
-                      (c) =>
-                        (c.name && item.name && (c.name.trim() === item.name.trim() || c.name.includes(item.name) || item.name.includes(c.name))) ||
-                        (c.nickname && item.nickname && c.nickname.trim() === item.nickname.trim()) ||
-                        (c.topic && item.topic && (c.topic.trim() === item.topic.trim() || item.topic.includes(c.topic) || c.topic.includes(item.topic)))
-                    );
-                    const photo = matchedContestant?.image || null;
+                    const matchedContestant = findMatchedContestant(item);
+                    const photo = item.image || matchedContestant?.image || null;
                     const isTop5 = pollSortBy === "rank" && !isScoreHidden && Number(item.pollRank) <= 5;
                     const isRank1 = pollSortBy === "rank" && !isScoreHidden && Number(item.pollRank) === 1;
 
