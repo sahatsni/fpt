@@ -1212,6 +1212,20 @@ export default function TrialAdminPage() {
     setScoringNotice(`✅ ยืนยันเลือก "${found.nickname ? `${found.nickname} (${found.name})` : found.name}" เรียบร้อยแล้ว`);
   };
 
+  // Notify /trial-foty tabs immediately when any score or status changes
+  const notifyTrialSync = () => {
+    if (typeof BroadcastChannel !== "undefined") {
+      try {
+        const bc = new BroadcastChannel("fpt_trial_sync");
+        bc.postMessage({ type: "updated", ts: Date.now() });
+        bc.close();
+      } catch (e) {}
+    }
+    try {
+      localStorage.setItem("fpt_trial_last_sync", String(Date.now()));
+    } catch (e) {}
+  };
+
   // Toggle Playing (On-Air)
   const handleTogglePlaying = async (contestant) => {
     if (!contestant) return;
@@ -1226,6 +1240,7 @@ export default function TrialAdminPage() {
         setContestants(data.data);
         const updated = data.data.find((c) => String(c.id) === String(contestant.id));
         if (updated) setActiveContestant(updated);
+        notifyTrialSync();
         showToast(
           updated?.isPlaying
             ? `🔴 ${updated.nickname || updated.name} ขึ้นเวทีกำลังแข่งขัน (LIVE)!`
@@ -1254,6 +1269,7 @@ export default function TrialAdminPage() {
         setContestants(data.data);
         const updated = data.data.find((c) => String(c.id) === String(contestant.id));
         if (updated) setActiveContestant(updated);
+        notifyTrialSync();
         showToast(
           updated?.waitingNextMatch
             ? `⏳ เพิ่ม ${updated.nickname || updated.name} เป็นสถานะรอลุ้นผลในวันแข่งขันถัดไป`
@@ -1295,6 +1311,7 @@ export default function TrialAdminPage() {
         setContestants(data.data);
         const updated = data.data.find((c) => String(c.id) === String(activeContestant.id));
         if (updated) setActiveContestant(updated);
+        notifyTrialSync();
         showToast(`บันทึกคะแนนหมวด ${categoryKey} (${val || 0} คะแนน) สำเร็จ!`, "success");
       } else {
         showToast(data.error || "เกิดข้อผิดพลาดในการบันทึก", "error");
@@ -1333,6 +1350,7 @@ export default function TrialAdminPage() {
         setContestants(data.data);
         const updated = data.data.find((c) => String(c.id) === String(activeContestant.id));
         if (updated) setActiveContestant(updated);
+        notifyTrialSync();
         showToast(`บันทึกคะแนนทั้งหมดของ ${activeContestant.nickname || activeContestant.name} สำเร็จ! (${activeCalculatedTotal} คะแนน)`, "success");
         setScoringNotice(`✅ บันทึกคะแนนเรียบร้อย: รวม ${activeCalculatedTotal} คะแนน`);
       } else {
@@ -1412,6 +1430,7 @@ export default function TrialAdminPage() {
       if (data.success) {
         setContestants(data.data);
         setShowContestantModal(false);
+        notifyTrialSync();
         showToast(modalMode === "add" ? "เพิ่มผู้เข้าแข่งขันเรียบร้อยแล้ว!" : "อัปเดตข้อมูลผู้เข้าแข่งขันเรียบร้อยแล้ว!", "success");
       } else {
         showToast(data.error || "เกิดข้อผิดพลาด", "error");
@@ -1439,6 +1458,7 @@ export default function TrialAdminPage() {
       const data = await res.json();
       if (data.success) {
         setContestants(data.data);
+        notifyTrialSync();
         showToast(`บันทึกรูปภาพของ ${c.nickname || c.name} สำเร็จ!`, "success");
       } else {
         showToast(data.error || "เกิดข้อผิดพลาด", "error");
@@ -1468,6 +1488,7 @@ export default function TrialAdminPage() {
           setSelectedContestantId("");
           setActiveContestant(null);
         }
+        notifyTrialSync();
         showToast(`ลบ "${c.name}" เรียบร้อยแล้ว`, "success");
       } else {
         showToast(data.error || "เกิดข้อผิดพลาด", "error");
@@ -1493,6 +1514,7 @@ export default function TrialAdminPage() {
         setActiveScores({ "3sec": "", qa: "", jigsaw: "", attribute: "" });
         setOrderInput("");
         setShowResetModal(false);
+        notifyTrialSync();
         showToast("รีเซ็ตคะแนนทั้งหมดเป็น 0 เรียบร้อยแล้ว (รายชื่อและรูปยังคงอยู่)", "success");
       } else {
         showToast(data.error || "เกิดข้อผิดพลาด", "error");
@@ -1520,6 +1542,7 @@ export default function TrialAdminPage() {
         setActiveContestant(null);
         setActiveScores({ "3sec": "", qa: "", jigsaw: "", attribute: "" });
         setOrderInput("");
+        notifyTrialSync();
         showToast("รีโหลดรายชื่อ 39 คนตั้งต้นเรียบร้อยแล้ว", "success");
       } else {
         showToast(data.error || "เกิดข้อผิดพลาด", "error");
@@ -1546,6 +1569,7 @@ export default function TrialAdminPage() {
         setSelectedContestantId("");
         setActiveContestant(null);
         setActiveScores({ "3sec": "", qa: "", jigsaw: "", attribute: "" });
+        notifyTrialSync();
         showToast("รีเซ็ตเป็นช่องว่าง 20 คนเรียบร้อยแล้ว", "success");
       } else {
         showToast(data.error || "เกิดข้อผิดพลาด", "error");

@@ -535,22 +535,38 @@ export default function TrialFOTYPage() {
     } catch (e) {}
 
     fetchData();
-    // Poll every 20 seconds (pauses when tab is hidden to save Vercel CPU & reduce lag)
-    const interval = setInterval(() => {
-      if (typeof document !== "undefined" && document.hidden) return;
-      fetchData(false);
-    }, 20000);
 
     const handleVisibility = () => {
       if (typeof document !== "undefined" && !document.hidden) {
         fetchData(false);
       }
     };
+    const handleStorageSync = (e) => {
+      if (e.key === "fpt_trial_last_sync") {
+        fetchData(false);
+      }
+    };
     document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("focus", handleVisibility);
+    window.addEventListener("storage", handleStorageSync);
+
+    let bc = null;
+    if (typeof BroadcastChannel !== "undefined") {
+      try {
+        bc = new BroadcastChannel("fpt_trial_sync");
+        bc.onmessage = () => fetchData(false);
+      } catch (e) {}
+    }
 
     return () => {
-      clearInterval(interval);
       document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("focus", handleVisibility);
+      window.removeEventListener("storage", handleStorageSync);
+      if (bc) {
+        try {
+          bc.close();
+        } catch (e) {}
+      }
     };
   }, []);
 
@@ -1316,110 +1332,6 @@ export default function TrialFOTYPage() {
             </div>
           </div>
         </div>
-
-        {/* Live On-Air Player Card (If someone is currently playing) */}
-        {currentPlayingContestant && (
-          <div
-            style={{
-              background: "linear-gradient(135deg, rgba(0, 229, 255, 0.2) 0%, rgba(10, 25, 48, 0.95) 100%)",
-              border: "2px solid #00e5ff",
-              borderRadius: "18px",
-              padding: "20px 26px",
-              marginBottom: "32px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              flexWrap: "wrap",
-              gap: "20px",
-              boxShadow: "0 0 35px rgba(0, 229, 255, 0.45)",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "18px" }}>
-              <div
-                style={{
-                  width: "70px",
-                  height: "70px",
-                  borderRadius: "50%",
-                  border: "3px solid #00e5ff",
-                  boxShadow: "0 0 20px rgba(0, 229, 255, 0.7)",
-                  overflow: "hidden",
-                  background: "#030814",
-                  flexShrink: 0,
-                }}
-              >
-                {currentPlayingContestant.image ? (
-                  <img
-                    src={getOptimizedImageUrl(currentPlayingContestant.image, 140)}
-                    alt={currentPlayingContestant.nickname}
-                    referrerPolicy="no-referrer"
-                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                  />
-                ) : (
-                  <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "28px" }}>
-                    👤
-                  </div>
-                )}
-              </div>
-              <div>
-                <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "4px" }}>
-                  <span
-                    style={{
-                      background: "#ef4444",
-                      color: "#ffffff",
-                      fontSize: "11px",
-                      fontWeight: "900",
-                      padding: "2px 8px",
-                      borderRadius: "6px",
-                      letterSpacing: "1px",
-                      animation: "pulse 1.5s infinite",
-                    }}
-                  >
-                    ON AIR
-                  </span>
-                  <span style={{ fontSize: "13px", color: "rgba(255,255,255,0.7)" }}>
-                    ลำดับที่ {currentPlayingContestant.order || "-"}
-                  </span>
-                </div>
-                <div style={{ fontSize: "22px", fontWeight: "900", color: "#ffffff" }}>
-                  {currentPlayingContestant.nickname || currentPlayingContestant.name}
-                  {currentPlayingContestant.nickname && (
-                    <span style={{ fontSize: "14px", fontWeight: "400", color: "rgba(255,255,255,0.6)", marginLeft: "8px" }}>
-                      ({currentPlayingContestant.name})
-                    </span>
-                  )}
-                </div>
-                <div style={{ fontSize: "14px", color: "#67e8f9", marginTop: "2px" }}>
-                  หัวข้อ: {currentPlayingContestant.topic}
-                </div>
-              </div>
-            </div>
-
-            <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-              <div style={{ textAlign: "right" }}>
-                <div style={{ fontSize: "12px", color: "rgba(255,255,255,0.6)" }}>คะแนนปัจจุบัน</div>
-                <div style={{ fontSize: "32px", fontWeight: "900", color: "#ffd700" }}>
-                  {currentPlayingContestant.totalScore ?? 0} <span style={{ fontSize: "16px", color: "rgba(255,255,255,0.5)" }}>/ 100</span>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedSpotlight(currentPlayingContestant)}
-                style={{
-                  padding: "10px 20px",
-                  borderRadius: "12px",
-                  background: "rgba(0, 229, 255, 0.2)",
-                  border: "1.5px solid #00e5ff",
-                  color: "#00e5ff",
-                  fontWeight: "800",
-                  fontSize: "13px",
-                  cursor: "pointer",
-                }}
-              >
-                ดูคะแนนเจาะลึก
-              </button>
-            </div>
-          </div>
-        )}
 
         {/* ========================================================
             TAB 1: LIVE TOURNAMENT STANDINGS
