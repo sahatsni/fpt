@@ -1169,16 +1169,27 @@ export default function TrialAdminPage() {
   const handleSelectContestant = (c) => {
     setSelectedContestantId(c.id);
     setIsDropdownOpen(false);
-    setActiveContestant(c);
-    const s = c.scores || {};
+    setScoringNotice("");
+  };
+
+  // Confirm selected contestant to load scoring cards (matches main /admin)
+  const handleConfirmContestant = () => {
+    if (!selectedContestantId) {
+      alert("กรุณาเลือกผู้เข้าแข่งขันก่อน");
+      return;
+    }
+    const found = contestants.find((c) => String(c.id) === String(selectedContestantId));
+    if (!found) return;
+    setActiveContestant(found);
+    const s = found.scores || {};
     setActiveScores({
       "3sec": s["3sec"] !== null && s["3sec"] !== undefined && s["3sec"] !== "" ? String(s["3sec"]) : "",
       qa: s.qa !== null && s.qa !== undefined && s.qa !== "" ? String(s.qa) : "",
       jigsaw: s.jigsaw !== null && s.jigsaw !== undefined && s.jigsaw !== "" ? String(s.jigsaw) : "",
       attribute: s.attribute !== null && s.attribute !== undefined && s.attribute !== "" ? String(s.attribute) : "",
     });
-    setOrderInput(c.order !== null && c.order !== undefined ? String(c.order) : "");
-    setScoringNotice("");
+    setOrderInput(found.order !== null && found.order !== undefined ? String(found.order) : "");
+    setScoringNotice(`✅ ยืนยันเลือก "${found.nickname ? `${found.nickname} (${found.name})` : found.name}" เรียบร้อยแล้ว`);
   };
 
   // Toggle Playing (On-Air)
@@ -1881,76 +1892,82 @@ export default function TrialAdminPage() {
                       boxSizing: "border-box",
                     }}
                   >
-                    {!activeContestant ? (
-                      <span style={{ color: "rgba(255,255,255,0.5)", fontSize: "14px" }}>
-                        -- กรุณาเลือกผู้เข้าแข่งขันที่ต้องการบันทึกคะแนน --
-                      </span>
-                    ) : (
-                      <div style={{ display: "flex", alignItems: "center", gap: "12px", flex: 1, minWidth: 0 }}>
-                        <span
-                          style={{
-                            display: "inline-block",
-                            padding: "3px 8px",
-                            borderRadius: "6px",
-                            background: "rgba(0, 229, 255, 0.15)",
-                            border: "1px solid #00e5ff",
-                            color: "#00e5ff",
-                            fontSize: "12px",
-                            fontWeight: "800",
-                            flexShrink: 0,
-                          }}
-                        >
-                          #{activeContestant.id}
-                        </span>
+                    {(() => {
+                      const sel = contestants.find((c) => String(c.id) === String(selectedContestantId));
+                      if (!sel) {
+                        return (
+                          <span style={{ color: "rgba(255,255,255,0.5)", fontSize: "14px" }}>
+                            -- กรุณาเลือกผู้เข้าแข่งขันที่ต้องการบันทึกคะแนน --
+                          </span>
+                        );
+                      }
+                      return (
+                        <div style={{ display: "flex", alignItems: "center", gap: "12px", flex: 1, minWidth: 0 }}>
+                          <span
+                            style={{
+                              display: "inline-block",
+                              padding: "3px 8px",
+                              borderRadius: "6px",
+                              background: "rgba(0, 229, 255, 0.15)",
+                              border: "1px solid #00e5ff",
+                              color: "#00e5ff",
+                              fontSize: "12px",
+                              fontWeight: "800",
+                              flexShrink: 0,
+                            }}
+                          >
+                            #{sel.id}
+                          </span>
 
-                        <div
-                          style={{
-                            width: "36px",
-                            height: "36px",
-                            borderRadius: "50%",
-                            overflow: "hidden",
-                            background: "#030814",
-                            border: "1.5px solid #00e5ff",
-                            flexShrink: 0,
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                          }}
-                        >
-                          <AdminPhotoPreview src={activeContestant.image} name={activeContestant.name} size={36} />
-                        </div>
-
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                            <strong style={{ fontSize: "15px", color: "#ffffff" }}>
-                              {activeContestant.nickname || activeContestant.name}
-                            </strong>
-                            {activeContestant.nickname && (
-                              <span style={{ fontSize: "13px", color: "rgba(255,255,255,0.6)" }}>
-                                ({activeContestant.name})
-                              </span>
-                            )}
+                          <div
+                            style={{
+                              width: "36px",
+                              height: "36px",
+                              borderRadius: "50%",
+                              overflow: "hidden",
+                              background: "#030814",
+                              border: "1.5px solid #00e5ff",
+                              flexShrink: 0,
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                            }}
+                          >
+                            <AdminPhotoPreview src={sel.image} name={sel.name} size={36} />
                           </div>
-                          <div style={{ fontSize: "12px", color: "#67e8f9", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                            📌 {activeContestant.topic}
-                          </div>
-                        </div>
 
-                        <span
-                          style={{
-                            padding: "3px 10px",
-                            borderRadius: "8px",
-                            background: "rgba(255, 215, 0, 0.15)",
-                            color: "#ffd700",
-                            fontSize: "12px",
-                            fontWeight: "800",
-                            flexShrink: 0,
-                          }}
-                        >
-                          {activeContestant.totalScore ?? 0} คะแนน
-                        </span>
-                      </div>
-                    )}
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                              <strong style={{ fontSize: "15px", color: "#ffffff" }}>
+                                {sel.nickname || sel.name}
+                              </strong>
+                              {sel.nickname && (
+                                <span style={{ fontSize: "13px", color: "rgba(255,255,255,0.6)" }}>
+                                  ({sel.name})
+                                </span>
+                              )}
+                            </div>
+                            <div style={{ fontSize: "12px", color: "#67e8f9", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                              📌 {sel.topic}
+                            </div>
+                          </div>
+
+                          <span
+                            style={{
+                              padding: "3px 10px",
+                              borderRadius: "8px",
+                              background: "rgba(255, 215, 0, 0.15)",
+                              color: "#ffd700",
+                              fontSize: "12px",
+                              fontWeight: "800",
+                              flexShrink: 0,
+                            }}
+                          >
+                            {sel.totalScore ?? 0} คะแนน
+                          </span>
+                        </div>
+                      );
+                    })()}
 
                     <span
                       style={{
@@ -2120,6 +2137,65 @@ export default function TrialAdminPage() {
                     </div>
                   )}
                 </div>
+
+                <button
+                  type="button"
+                  onClick={handleConfirmContestant}
+                  style={{
+                    padding: "12px 24px",
+                    borderRadius: "10px",
+                    background: "linear-gradient(90deg, #00e5ff 0%, #0077b6 100%)",
+                    color: "#030812",
+                    fontSize: "15px",
+                    fontWeight: "800",
+                    border: "none",
+                    cursor: "pointer",
+                    boxShadow: "0 0 15px rgba(0, 229, 255, 0.3)",
+                    flexShrink: 0,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  ✅ ยืนยันเลือกคนนี้
+                </button>
+
+                {(() => {
+                  const sel = contestants.find((c) => String(c.id) === String(selectedContestantId));
+                  const isWaiting = sel && Boolean(sel.waitingNextMatch);
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (sel) {
+                          handleToggleWaiting(sel);
+                        } else {
+                          showToast("กรุณาเลือกผู้เข้าแข่งขันก่อน", "error");
+                        }
+                      }}
+                      style={{
+                        padding: "12px 20px",
+                        borderRadius: "10px",
+                        background: isWaiting
+                          ? "linear-gradient(90deg, #4f46e5 0%, #3730a3 100%)"
+                          : "rgba(99, 102, 241, 0.18)",
+                        border: isWaiting ? "1.5px solid #818cf8" : "1.5px solid rgba(129, 140, 248, 0.5)",
+                        color: isWaiting ? "#ffffff" : "#c7d2fe",
+                        fontSize: "15px",
+                        fontWeight: "800",
+                        cursor: "pointer",
+                        boxShadow: isWaiting ? "0 0 15px rgba(99, 102, 241, 0.5)" : "none",
+                        flexShrink: 0,
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        transition: "all 0.2s ease",
+                      }}
+                    >
+                      <span>{isWaiting ? "📋 อยู่ในตารางแล้ว (คลิกเพื่อนำออก)" : "➕ เพิ่มช่องในตารางคะแนน"}</span>
+                    </button>
+                  );
+                })()}
 
                 <button
                   type="button"
@@ -2304,28 +2380,56 @@ export default function TrialAdminPage() {
                     <div
                       style={{
                         display: "flex",
-                        alignItems: "center",
-                        gap: "12px",
-                        background: "rgba(0, 229, 255, 0.08)",
-                        border: "1px solid rgba(0, 229, 255, 0.3)",
-                        padding: "8px 18px",
-                        borderRadius: "12px",
+                        flexDirection: "column",
+                        alignItems: "flex-end",
+                        gap: "6px",
                       }}
                     >
-                      <div style={{ textAlign: "right" }}>
-                        <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.6)", display: "block" }}>คะแนนรวม</span>
-                        <strong
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "12px",
+                          background: "rgba(0, 229, 255, 0.08)",
+                          border: "1px solid rgba(0, 229, 255, 0.3)",
+                          padding: "8px 18px",
+                          borderRadius: "12px",
+                        }}
+                      >
+                        <div style={{ textAlign: "right" }}>
+                          <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.6)", display: "block" }}>คะแนนรวมคำนวณ</span>
+                          <strong
+                            style={{
+                              fontSize: "26px",
+                              color: activeCalculatedTotal === 100 ? "#52c41a" : "#ffd700",
+                              fontFamily: "monospace",
+                              textShadow: activeCalculatedTotal === 100 ? "0 0 12px rgba(82,196,26,0.8)" : "none",
+                            }}
+                          >
+                            {activeCalculatedTotal}
+                          </strong>
+                          <span style={{ fontSize: "12px", color: "rgba(255,255,255,0.6)" }}> / 100</span>
+                        </div>
+                      </div>
+                      {activeCalculatedTotal === 100 && (
+                        <div
                           style={{
-                            fontSize: "26px",
-                            color: activeCalculatedTotal === 100 ? "#52c41a" : "#ffd700",
-                            fontFamily: "monospace",
-                            textShadow: activeCalculatedTotal === 100 ? "0 0 12px rgba(82,196,26,0.8)" : "none",
+                            padding: "4px 12px",
+                            borderRadius: "20px",
+                            background: "linear-gradient(90deg, rgba(255, 215, 0, 0.2) 0%, rgba(82, 196, 26, 0.25) 100%)",
+                            border: "1px solid rgba(255, 215, 0, 0.7)",
+                            color: "#ffd700",
+                            fontSize: "12px",
+                            fontWeight: "800",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "6px",
+                            boxShadow: "0 0 14px rgba(255, 215, 0, 0.35)",
                           }}
                         >
-                          {activeCalculatedTotal}
-                        </strong>
-                        <span style={{ fontSize: "12px", color: "rgba(255,255,255,0.6)" }}> / 100</span>
-                      </div>
+                          <span>👑</span> ได้ 100 เต็ม! การันตีเข้ารอบอัตโนมัติ
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -2855,66 +2959,48 @@ export default function TrialAdminPage() {
                   </div>
                 </div>
 
-                {/* Grand Action Bar */}
-                <div
-                  style={{
-                    background: "rgba(0, 15, 30, 0.75)",
-                    border: "1.5px solid rgba(0, 229, 255, 0.35)",
-                    borderRadius: "14px",
-                    padding: "16px 20px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    flexWrap: "wrap",
-                    gap: "14px",
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <label style={{ fontSize: "14px", fontWeight: "700", color: "#80d0ff" }}>
-                      🎲 ลำดับการแข่ง (Order):
+                {/* Save All Button (matches main /admin) */}
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "16px", flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <label style={{ fontSize: "13px", fontWeight: "700", color: "#80d0ff" }}>
+                      🎲 ลำดับแข่ง:
                     </label>
                     <input
                       type="number"
                       value={orderInput}
                       onChange={(e) => setOrderInput(e.target.value)}
-                      placeholder="เช่น 1, 2, 3..."
+                      placeholder="-"
                       style={{
-                        width: "90px",
-                        padding: "8px 12px",
+                        width: "70px",
+                        padding: "8px 10px",
                         borderRadius: "8px",
                         background: "#050b14",
                         border: "1px solid rgba(0, 229, 255, 0.4)",
                         color: "#ffffff",
-                        fontSize: "15px",
+                        fontSize: "14px",
                         fontWeight: "800",
                         textAlign: "center",
                       }}
                     />
                   </div>
-
-                  <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-                    <button
-                      type="button"
-                      onClick={handleSaveAllScores}
-                      disabled={isSavingScore}
-                      style={{
-                        padding: "12px 28px",
-                        borderRadius: "10px",
-                        background: "linear-gradient(90deg, #00e5ff 0%, #0077b6 100%)",
-                        border: "none",
-                        color: "#030814",
-                        fontSize: "15px",
-                        fontWeight: "900",
-                        cursor: isSavingScore ? "wait" : "pointer",
-                        boxShadow: "0 0 20px rgba(0, 229, 255, 0.45)",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "8px",
-                      }}
-                    >
-                      <span>💾</span> บันทึกคะแนนทั้งหมด 4 หมวด ({activeCalculatedTotal} คะแนน)
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSaveAllScores}
+                    disabled={isSavingScore}
+                    style={{
+                      padding: "14px 32px",
+                      borderRadius: "10px",
+                      background: "linear-gradient(90deg, #22c55e 0%, #16a34a 100%)",
+                      color: "#ffffff",
+                      fontSize: "16px",
+                      fontWeight: "800",
+                      border: "none",
+                      cursor: isSavingScore ? "wait" : "pointer",
+                      boxShadow: "0 0 20px rgba(34, 197, 94, 0.4)",
+                    }}
+                  >
+                    💾 บันทึกคะแนนทั้งหมดของ {activeContestant.nickname || activeContestant.name} ทันที
+                  </button>
                 </div>
               </div>
             ) : (

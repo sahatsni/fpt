@@ -355,6 +355,7 @@ export default function TrialFOTYPage() {
   );
   const [sortBy, setSortBy] = useState("rank"); // 'rank' | 'order'
   const [pollSortBy, setPollSortBy] = useState("rank"); // 'order' | 'rank'
+  const [showAwaitingList, setShowAwaitingList] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [pollSearchQuery, setPollSearchQuery] = useState("");
   const [warmupSearchQuery, setWarmupSearchQuery] = useState("");
@@ -533,11 +534,11 @@ export default function TrialFOTYPage() {
     } catch (e) {}
 
     fetchData();
-    // Poll every 12 seconds (pauses when tab is hidden to save Vercel CPU)
+    // Poll every 20 seconds (pauses when tab is hidden to save Vercel CPU & reduce lag)
     const interval = setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
       fetchData(false);
-    }, 12000);
+    }, 20000);
 
     const handleVisibility = () => {
       if (typeof document !== "undefined" && !document.hidden) {
@@ -563,10 +564,10 @@ export default function TrialFOTYPage() {
     return cols.map((col) => {
       if (col.length === 0) return [];
       let expanded = [...col];
-      while (expanded.length < 8) {
+      while (expanded.length < 6) {
         expanded = [...expanded, ...col];
       }
-      return expanded;
+      return expanded.slice(0, 6);
     });
   }, [contestants]);
 
@@ -790,7 +791,7 @@ export default function TrialFOTYPage() {
           }}
         />
 
-        {/* Central burst rays */}
+        {/* Central burst rays (lightweight gradient without heavy GPU blur) */}
         <div
           style={{
             position: "absolute",
@@ -800,8 +801,7 @@ export default function TrialFOTYPage() {
             width: "900px",
             height: "900px",
             background:
-              "conic-gradient(from 0deg at 50% 50%, transparent 0deg, rgba(0, 229, 255, 0.08) 30deg, transparent 60deg, rgba(0, 180, 216, 0.12) 90deg, transparent 130deg, rgba(0, 229, 255, 0.08) 180deg, transparent 240deg, rgba(0, 180, 216, 0.1) 300deg, transparent 360deg)",
-            filter: "blur(20px)",
+              "radial-gradient(circle, rgba(0, 229, 255, 0.1) 0%, rgba(0, 180, 216, 0.04) 45%, transparent 70%)",
             pointerEvents: "none",
           }}
         />
@@ -857,9 +857,10 @@ export default function TrialFOTYPage() {
                   >
                     {c.image ? (
                       <img
-                        src={getOptimizedImageUrl(c.image, 240)}
+                        src={getOptimizedImageUrl(c.image, 120)}
                         alt={c.nickname || c.name}
                         loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         style={{
                           width: "100%",
@@ -1458,128 +1459,6 @@ export default function TrialFOTYPage() {
               </div>
             ) : (
               <div>
-                {/* Top 5 Finalist Spotlight Cards */}
-                {top5Contestants.length > 0 && (
-                  <div style={{ marginBottom: "36px" }}>
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        marginBottom: "16px",
-                      }}
-                    >
-                      <h3
-                        style={{
-                          fontSize: "18px",
-                          fontWeight: "800",
-                          color: "#ffd700",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "8px",
-                          margin: 0,
-                        }}
-                      >
-                        <span>🌟</span> โถง 5 คนสุดท้าย (Top 5 Finalists Spotlight)
-                      </h3>
-                      <span style={{ fontSize: "12px", color: "rgba(255,255,255,0.5)" }}>
-                        คลิกที่การ์ดเพื่อดูคะแนนเจาะลึก
-                      </span>
-                    </div>
-
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
-                        gap: "14px",
-                      }}
-                    >
-                      {top5Contestants.map((c) => {
-                        const isRank1 = c.rank === 1;
-                        return (
-                          <div
-                            key={c.id}
-                            onClick={() => setSelectedSpotlight(c)}
-                            style={{
-                              background: isRank1
-                                ? "linear-gradient(150deg, rgba(255, 215, 0, 0.2) 0%, rgba(20, 25, 45, 0.95) 100%)"
-                                : "linear-gradient(150deg, rgba(0, 229, 255, 0.1) 0%, rgba(10, 20, 38, 0.95) 100%)",
-                              border: isRank1 ? "2.5px solid #ffd700" : "1px solid rgba(0, 229, 255, 0.35)",
-                              borderRadius: "16px",
-                              padding: "18px 14px",
-                              textAlign: "center",
-                              cursor: "pointer",
-                              transition: "transform 0.15s ease, box-shadow 0.15s ease",
-                              boxShadow: isRank1 ? "0 0 25px rgba(255, 215, 0, 0.35)" : "0 4px 16px rgba(0,0,0,0.5)",
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.transform = "translateY(-4px)";
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.transform = "translateY(0)";
-                            }}
-                          >
-                            <div
-                              style={{
-                                display: "inline-block",
-                                padding: "2px 10px",
-                                borderRadius: "10px",
-                                background: isRank1 ? "#ffd700" : "#00e5ff",
-                                color: "#030814",
-                                fontWeight: "900",
-                                fontSize: "12px",
-                              }}
-                            >
-                              อันดับ #{c.rank}
-                            </div>
-
-                            <div
-                              style={{
-                                width: "64px",
-                                height: "64px",
-                                borderRadius: "50%",
-                                overflow: "hidden",
-                                margin: "10px auto 10px",
-                                border: isRank1 ? "2.5px solid #ffd700" : "2px solid #00e5ff",
-                                boxShadow: isRank1 ? "0 0 16px rgba(255, 215, 0, 0.5)" : "none",
-                                background: "rgba(0, 0, 0, 0.4)",
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                              }}
-                            >
-                              {c.image ? (
-                                <img
-                                  src={getOptimizedImageUrl(c.image, 120)}
-                                  alt={c.name}
-                                  referrerPolicy="no-referrer"
-                                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                                />
-                              ) : (
-                                <span style={{ fontSize: "28px" }}>👤</span>
-                              )}
-                            </div>
-
-                            <div style={{ fontWeight: "900", fontSize: "16px", color: isRank1 ? "#ffd700" : "#ffffff" }}>
-                              {c.nickname || c.name}
-                            </div>
-                            <div style={{ fontSize: "12px", color: "rgba(255, 255, 255, 0.6)", marginTop: "2px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                              {c.name}
-                            </div>
-                            <div style={{ fontSize: "11px", color: "#80d0ff", marginTop: "2px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                              {c.topic}
-                            </div>
-
-                            <div style={{ marginTop: "10px", display: "inline-block", padding: "4px 14px", borderRadius: "12px", background: "rgba(255, 215, 0, 0.15)", border: "1px solid rgba(255, 215, 0, 0.4)", color: "#ffd700", fontWeight: "900", fontSize: "16px" }}>
-                              {c.totalScore ?? 0} คะแนน
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
                 {/* Filter & Search Control Bar */}
                 <div
                   style={{
@@ -2265,77 +2144,48 @@ export default function TrialFOTYPage() {
                   </div>
                 </div>
 
-                {/* Section: Contestants Awaiting Competition (Main Standings) */}
+                {/* Section: Contestants Awaiting Competition (Collapsible to keep standings fast & clean) */}
                 {unplayedContestants.length > 0 && (
-                  <div
-                    style={{
-                      marginTop: "32px",
-                      background: "linear-gradient(160deg, rgba(14, 28, 52, 0.78) 0%, rgba(5, 12, 24, 0.94) 100%)",
-                      border: "1.5px solid rgba(0, 229, 255, 0.3)",
-                      borderRadius: "20px",
-                      padding: "20px 22px",
-                      boxShadow: "0 10px 35px rgba(0, 0, 0, 0.55), inset 0 1px 2px rgba(255, 255, 255, 0.08)",
-                    }}
-                  >
-                    <div
+                  <div style={{ marginTop: "24px" }}>
+                    <button
+                      type="button"
+                      onClick={() => setShowAwaitingList((v) => !v)}
                       style={{
+                        width: "100%",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
-                        background: "linear-gradient(90deg, #020712 0%, #0a172e 50%, #020712 100%)",
-                        border: "1.5px solid rgba(0, 229, 255, 0.4)",
+                        padding: "12px 20px",
                         borderRadius: "14px",
-                        transform: "skewX(-14deg)",
-                        padding: "10px 22px",
-                        marginBottom: "18px",
-                        boxShadow: "0 6px 20px rgba(0, 0, 0, 0.65), inset 0 1px 2px rgba(255, 255, 255, 0.2)",
+                        background: "rgba(10, 22, 44, 0.85)",
+                        border: "1px solid rgba(0, 229, 255, 0.3)",
+                        color: "#80d0ff",
+                        fontSize: "14px",
+                        fontWeight: "800",
+                        cursor: "pointer",
                       }}
                     >
-                      <div style={{ transform: "skewX(14deg)", display: "flex", alignItems: "center", gap: "12px" }}>
-                        <span style={{ fontSize: "20px" }}>⏳</span>
-                        <div>
-                          <h3
-                            style={{
-                              fontStyle: "italic",
-                              fontWeight: "900",
-                              fontSize: "18px",
-                              letterSpacing: "1px",
-                              color: "#ffffff",
-                              margin: 0,
-                              textShadow: "0 2px 8px rgba(0,0,0,0.8)",
-                            }}
-                          >
-                            CONTESTANTS AWAITING COMPETITION
-                          </h3>
-                          <div style={{ fontSize: "11.5px", color: "rgba(255,255,255,0.7)", fontStyle: "italic", marginTop: "1px" }}>
-                            รายชื่อผู้เข้าแข่งขันที่ยังไม่ได้ลงแข่งขัน • รอบคัดเลือก แฟนพันธุ์แท้แห่งปี 2026
-                          </div>
-                        </div>
-                      </div>
+                      <span>⏳ รายชื่อผู้เข้าแข่งขันที่ยังไม่ได้ลงแข่งขัน ({unplayedContestants.length} คน)</span>
+                      <span>{showAwaitingList ? "▲ ซ่อนรายชื่อ" : "▼ แสดงรายชื่อ"}</span>
+                    </button>
+
+                    {showAwaitingList && (
                       <div
                         style={{
-                          transform: "skewX(14deg)",
-                          fontSize: "12.5px",
-                          fontWeight: "800",
-                          color: "#67e8f9",
-                          background: "rgba(0, 229, 255, 0.15)",
-                          border: "1.5px solid rgba(0, 229, 255, 0.45)",
-                          padding: "5px 14px",
+                          marginTop: "12px",
+                          background: "linear-gradient(160deg, rgba(14, 28, 52, 0.78) 0%, rgba(5, 12, 24, 0.94) 100%)",
+                          border: "1.5px solid rgba(0, 229, 255, 0.3)",
                           borderRadius: "20px",
-                          boxShadow: "0 0 10px rgba(0, 229, 255, 0.25)",
+                          padding: "20px 22px",
                         }}
                       >
-                        รอแข่ง {unplayedContestants.length} คน
-                      </div>
-                    </div>
-
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-                        gap: "12px",
-                      }}
-                    >
+                        <div
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
+                            gap: "12px",
+                          }}
+                        >
                       {unplayedContestants.map((item) => (
                         <div
                           key={item.id || item.name}
@@ -2419,7 +2269,9 @@ export default function TrialFOTYPage() {
                           </div>
                         </div>
                       ))}
-                    </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
