@@ -353,7 +353,8 @@ export default function TrialFOTYPage() {
   const [trialSubtitle, setTrialSubtitle] = useState(
     "ศึกประลองความรู้แฟนพันธุ์แท้ฉบับทดสอบ (Trial Edition) คำนวณแบบ Dense Ranking พร้อมระบบโควตาตัดตัว 5 อันดับแรก"
   );
-  const [sortBy, setSortBy] = useState("rank"); // 'rank' | 'order'
+  const [sortBy, setSortBy] = useState("rank"); // 'rank' | 'order' | 'poll'
+  const [statusFilter, setStatusFilter] = useState("all"); // 'all' | 'playing' | 'qualified' | 'waiting' | 'eliminated'
   const [pollSortBy, setPollSortBy] = useState("rank"); // 'order' | 'rank'
   const [showAwaitingList, setShowAwaitingList] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -601,27 +602,71 @@ export default function TrialFOTYPage() {
       .slice(0, 5);
   }, [denseRankedLeaderboard]);
 
+  const pollRankMap = useMemo(() => {
+    const map = new Map();
+    pollList.forEach((p, idx) => {
+      const rank = p.pollRank ?? idx + 1;
+      if (p.id !== undefined && p.id !== null) map.set(`id:${p.id}`, rank);
+      if (p.name) map.set(`name:${p.name.trim()}`, rank);
+      if (p.nickname) map.set(`nick:${p.nickname.trim()}`, rank);
+    });
+    return map;
+  }, [pollList]);
+
+  const getPollRank = (item) => {
+    if (!item) return null;
+    if (item.id !== undefined && item.id !== null && pollRankMap.has(`id:${item.id}`)) {
+      return pollRankMap.get(`id:${item.id}`);
+    }
+    if (item.name && pollRankMap.has(`name:${item.name.trim()}`)) {
+      return pollRankMap.get(`name:${item.name.trim()}`);
+    }
+    if (item.nickname && pollRankMap.has(`nick:${item.nickname.trim()}`)) {
+      return pollRankMap.get(`nick:${item.nickname.trim()}`);
+    }
+    return null;
+  };
+
   // Filtered Standings
   const filteredStandings = useMemo(() => {
     const sourceList = denseRankedLeaderboard;
+    const totalN = contestants.length || 24;
     return sourceList
       .filter((item) => {
         const q = searchQuery.trim().toLowerCase();
-        if (!q) return true;
-        if (item.waitingNextMatch && "รอลุ้นผล".includes(q)) return true;
-        return (
-          item.name?.toLowerCase().includes(q) ||
-          item.nickname?.toLowerCase().includes(q) ||
-          item.topic?.toLowerCase().includes(q)
-        );
+        if (q) {
+          const matchesQuery =
+            (item.waitingNextMatch && "รอลุ้นผล".includes(q)) ||
+            item.name?.toLowerCase().includes(q) ||
+            item.nickname?.toLowerCase().includes(q) ||
+            item.topic?.toLowerCase().includes(q);
+          if (!matchesQuery) return false;
+        }
+        if (statusFilter !== "all") {
+          const evalStatus = evaluatePlayerStatus(item, sourceList, totalN);
+          if (statusFilter === "playing" && evalStatus.statusClass !== "status-playing") return false;
+          if (statusFilter === "qualified" && evalStatus.statusClass !== "status-qualified") return false;
+          if (
+            statusFilter === "waiting" &&
+            evalStatus.statusClass !== "status-waiting" &&
+            evalStatus.statusClass !== "status-contending"
+          ) {
+            return false;
+          }
+          if (statusFilter === "eliminated" && evalStatus.statusClass !== "status-eliminated") return false;
+        }
+        return true;
       })
       .sort((a, b) => {
         if (sortBy === "order") {
           return (Number(a.playOrder) || 999) - (Number(b.playOrder) || 999);
         }
+        if (sortBy === "poll") {
+          return (Number(getPollRank(a)) || 999) - (Number(getPollRank(b)) || 999);
+        }
         return (Number(a.tableOrder ?? a.rank) || 999) - (Number(b.tableOrder ?? b.rank) || 999);
       });
-  }, [denseRankedLeaderboard, searchQuery, sortBy]);
+  }, [denseRankedLeaderboard, contestants.length, searchQuery, sortBy, statusFilter, pollRankMap]);
 
   // Filtered Poll
   const filteredPoll = useMemo(() => {
@@ -1475,47 +1520,17 @@ export default function TrialFOTYPage() {
                     marginBottom: "20px",
                   }}
                 >
-                  {/* Sort By Toggle */}
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <span style={{ fontSize: "13px", color: "rgba(255,255,255,0.7)", fontWeight: "700" }}>เรียงตาม:</span>
-                    <div style={{ display: "flex", background: "rgba(10, 25, 47, 0.8)", padding: "3px", borderRadius: "20px", border: "1px solid rgba(0, 229, 255, 0.3)" }}>
-                      {[
-                        { id: "rank", label: "อันดับคะแนน" },
-                        { id: "order", label: "ลำดับแข่ง" },
-                      ].map((s) => (
-                        <button
-                          key={s.id}
-                          onClick={() => setSortBy(s.id)}
-                          style={{
-                            padding: "6px 16px",
-                            borderRadius: "16px",
-                            fontSize: "12px",
-                            fontWeight: "800",
-                            border: "none",
-                            cursor: "pointer",
-                            background: sortBy === s.id ? "#00e5ff" : "transparent",
-                            color: sortBy === s.id ? "#030814" : "#e0f2fe",
-                            boxShadow: sortBy === s.id ? "0 0 12px rgba(0, 229, 255, 0.5)" : "none",
-                            transition: "all 0.15s ease",
-                          }}
-                        >
-                          {s.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
                   {/* Search Box */}
-                  <div style={{ position: "relative", minWidth: "240px" }}>
+                  <div style={{ position: "relative", minWidth: "240px", flex: "1 1 240px", maxWidth: "320px" }}>
                     <input
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="🔍 ค้นหาชื่อเล่น, ชื่อจริง หรือ หัวข้อ..."
+                      placeholder="ค้นหาชื่อจริง, ชื่อเล่น หรือหัวข้อแฟนพันธุ์แท้..."
                       style={{
                         width: "100%",
                         padding: "8px 14px 8px 36px",
-                        borderRadius: "20px",
+                        borderRadius: "10px",
                         background: "rgba(0, 10, 22, 0.8)",
                         border: "1.5px solid rgba(0, 229, 255, 0.35)",
                         color: "#ffffff",
@@ -1527,6 +1542,70 @@ export default function TrialFOTYPage() {
                     <span style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", fontSize: "14px", opacity: 0.6 }}>
                       🔍
                     </span>
+                  </div>
+
+                  {/* Sort By Toggle */}
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                    <span style={{ fontSize: "13px", color: "rgba(255,255,255,0.7)", fontWeight: "700" }}>เรียงตาราง:</span>
+                    <div style={{ display: "flex", background: "rgba(10, 25, 47, 0.8)", padding: "3px", borderRadius: "20px", border: "1px solid rgba(0, 229, 255, 0.3)", gap: "2px" }}>
+                      {[
+                        { id: "rank", label: "🏆 ตามอันดับ" },
+                        { id: "order", label: "🎲 ตามลำดับแข่ง" },
+                        { id: "poll", label: "📊 ตามโพลล์" },
+                      ].map((s) => (
+                        <button
+                          key={s.id}
+                          onClick={() => setSortBy(s.id)}
+                          style={{
+                            padding: "6px 14px",
+                            borderRadius: "16px",
+                            fontSize: "12px",
+                            fontWeight: "800",
+                            border: "none",
+                            cursor: "pointer",
+                            background: sortBy === s.id ? "linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)" : "transparent",
+                            color: sortBy === s.id ? "#030814" : "#e0f2fe",
+                            boxShadow: sortBy === s.id ? "0 0 12px rgba(251, 191, 36, 0.5)" : "none",
+                            transition: "all 0.15s ease",
+                          }}
+                        >
+                          {s.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Status Filter */}
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                    <span style={{ fontSize: "13px", color: "rgba(255,255,255,0.7)", fontWeight: "700" }}>กรองสถานะ:</span>
+                    <div style={{ display: "flex", background: "rgba(10, 25, 47, 0.8)", padding: "3px", borderRadius: "20px", border: "1px solid rgba(0, 229, 255, 0.25)", gap: "4px", flexWrap: "wrap" }}>
+                      {[
+                        { id: "all", label: "ทั้งหมด" },
+                        { id: "playing", label: "🔴 กำลังแข่ง" },
+                        { id: "qualified", label: "🟢 เข้ารอบ" },
+                        { id: "waiting", label: "⏳ รอผล" },
+                        { id: "eliminated", label: "🔴 ตกรอบ" },
+                      ].map((f) => (
+                        <button
+                          key={f.id}
+                          onClick={() => setStatusFilter(f.id)}
+                          style={{
+                            padding: "5px 12px",
+                            borderRadius: "16px",
+                            fontSize: "12px",
+                            fontWeight: "800",
+                            border: "none",
+                            cursor: "pointer",
+                            background: statusFilter === f.id ? "#00e5ff" : "rgba(255, 255, 255, 0.04)",
+                            color: statusFilter === f.id ? "#030814" : "#cbd5e1",
+                            boxShadow: statusFilter === f.id ? "0 0 12px rgba(0, 229, 255, 0.5)" : "none",
+                            transition: "all 0.15s ease",
+                          }}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
 
@@ -1950,22 +2029,7 @@ export default function TrialFOTYPage() {
                                   )}
                                 </div>
 
-                                {/* Order Pill */}
-                                {item.playOrder && (
-                                  <span
-                                    style={{
-                                      fontSize: "11px",
-                                      fontWeight: "800",
-                                      color: isPlaying ? "#00e5ff" : "rgba(255, 255, 255, 0.55)",
-                                      background: "rgba(0, 0, 0, 0.4)",
-                                      padding: "2px 7px",
-                                      borderRadius: "6px",
-                                      flexShrink: 0,
-                                    }}
-                                  >
-                                    #{item.playOrder}
-                                  </span>
-                                )}
+                                {/* Order Pill removed from left; shown on right with Poll & Status */}
 
                                 {/* Contestant Text Info */}
                                 <div style={{ display: "flex", alignItems: "baseline", gap: "8px", overflow: "hidden", whiteSpace: "nowrap" }}>
@@ -1989,12 +2053,47 @@ export default function TrialFOTYPage() {
                                   </span>
                                 </div>
 
-                                {/* Status Tag */}
-                                <div style={{ marginLeft: "auto", flexShrink: 0 }}>
+                                {/* Right-side Meta Pills: Play Order, Poll Rank & Status */}
+                                <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
+                                  {item.playOrder && (
+                                    <span
+                                      style={{
+                                        display: "inline-block",
+                                        padding: "3px 9px",
+                                        borderRadius: "8px",
+                                        fontSize: "11px",
+                                        fontWeight: "700",
+                                        background: "rgba(15, 23, 42, 0.85)",
+                                        border: "1px solid rgba(148, 163, 184, 0.3)",
+                                        color: "#cbd5e1",
+                                      }}
+                                    >
+                                      ลำดับแข่ง #{item.playOrder}
+                                    </span>
+                                  )}
+                                  {(() => {
+                                    const pollRank = getPollRank(item);
+                                    return (
+                                      <span
+                                        style={{
+                                          display: "inline-block",
+                                          padding: "3px 9px",
+                                          borderRadius: "8px",
+                                          fontSize: "11px",
+                                          fontWeight: "800",
+                                          background: "rgba(8, 47, 73, 0.8)",
+                                          border: "1px solid rgba(56, 189, 248, 0.45)",
+                                          color: "#38bdf8",
+                                        }}
+                                      >
+                                        โพล: {pollRank ? `#${pollRank}` : "-"}
+                                      </span>
+                                    );
+                                  })()}
                                   <span
                                     style={{
                                       display: "inline-block",
-                                      padding: "3px 9px",
+                                      padding: "3px 10px",
                                       borderRadius: "8px",
                                       fontSize: "11px",
                                       fontWeight: "800",
@@ -2003,7 +2102,13 @@ export default function TrialFOTYPage() {
                                       color: evalStatus.badgeColor,
                                     }}
                                   >
-                                    {evalStatus.statusLabel}
+                                    {evalStatus.statusClass === "status-playing"
+                                      ? "🔴 กำลังแข่ง"
+                                      : evalStatus.statusClass === "status-qualified"
+                                        ? "🟢 เข้ารอบ"
+                                        : evalStatus.statusClass === "status-eliminated"
+                                          ? "🔴 ตกรอบ"
+                                          : "⏳ รอผล"}
                                   </span>
                                 </div>
                               </div>
