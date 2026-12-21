@@ -1144,12 +1144,24 @@ export default function TrialAdminPage() {
     }
   };
 
-  // Sync active contestant when contestants update
+  // Sync active contestant & their scores when selection or contestants list updates
   useEffect(() => {
     if (selectedContestantId && contestants.length > 0) {
       const found = contestants.find((c) => String(c.id) === String(selectedContestantId));
       if (found) {
-        setActiveContestant(found);
+        setActiveContestant((prev) => {
+          const isDifferentPerson = !prev || String(prev.id) !== String(found.id);
+          if (isDifferentPerson) {
+            const s = found.scores || {};
+            setActiveScores({
+              "3sec": s["3sec"] !== null && s["3sec"] !== undefined && s["3sec"] !== "" ? String(s["3sec"]) : "",
+              qa: s.qa !== null && s.qa !== undefined && s.qa !== "" ? String(s.qa) : "",
+              jigsaw: s.jigsaw !== null && s.jigsaw !== undefined && s.jigsaw !== "" ? String(s.jigsaw) : "",
+              attribute: s.attribute !== null && s.attribute !== undefined && s.attribute !== "" ? String(s.attribute) : "",
+            });
+          }
+          return found;
+        });
       }
     }
   }, [contestants, selectedContestantId]);
@@ -1168,6 +1180,14 @@ export default function TrialAdminPage() {
   // When user selects a contestant from dropdown
   const handleSelectContestant = (c) => {
     setSelectedContestantId(c.id);
+    setActiveContestant(c);
+    const s = c.scores || {};
+    setActiveScores({
+      "3sec": s["3sec"] !== null && s["3sec"] !== undefined && s["3sec"] !== "" ? String(s["3sec"]) : "",
+      qa: s.qa !== null && s.qa !== undefined && s.qa !== "" ? String(s.qa) : "",
+      jigsaw: s.jigsaw !== null && s.jigsaw !== undefined && s.jigsaw !== "" ? String(s.jigsaw) : "",
+      attribute: s.attribute !== null && s.attribute !== undefined && s.attribute !== "" ? String(s.attribute) : "",
+    });
     setIsDropdownOpen(false);
     setScoringNotice("");
   };
@@ -1301,7 +1321,6 @@ export default function TrialAdminPage() {
           jigsaw: activeScores.jigsaw !== "" ? Number(activeScores.jigsaw) : null,
           attribute: activeScores.attribute !== "" ? Number(activeScores.attribute) : null,
         },
-        order: orderInput !== "" ? Number(orderInput) : null,
       };
 
       const res = await fetch("/api/trial", {
@@ -2961,28 +2980,6 @@ export default function TrialAdminPage() {
 
                 {/* Save All Button (matches main /admin) */}
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "16px", flexWrap: "wrap" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <label style={{ fontSize: "13px", fontWeight: "700", color: "#80d0ff" }}>
-                      🎲 ลำดับแข่ง:
-                    </label>
-                    <input
-                      type="number"
-                      value={orderInput}
-                      onChange={(e) => setOrderInput(e.target.value)}
-                      placeholder="-"
-                      style={{
-                        width: "70px",
-                        padding: "8px 10px",
-                        borderRadius: "8px",
-                        background: "#050b14",
-                        border: "1px solid rgba(0, 229, 255, 0.4)",
-                        color: "#ffffff",
-                        fontSize: "14px",
-                        fontWeight: "800",
-                        textAlign: "center",
-                      }}
-                    />
-                  </div>
                   <button
                     type="button"
                     onClick={handleSaveAllScores}

@@ -2214,16 +2214,16 @@ export default function TrialFOTYPage() {
                               );
                             })()}
 
-                            {/* 7. Slanted Total Score Capsule (Gold Glowing) */}
+                            {/* 7. Slanted Total Score Capsule (Gold Border with Glow matching fan-of-the-year) */}
                             <div
                               style={{
                                 width: "78px",
                                 height: "48px",
                                 borderRadius: "8px",
                                 transform: "skewX(-16deg)",
-                                background: "linear-gradient(180deg, #ffd700 0%, #e6a100 100%)",
-                                border: "3px solid #fff566",
-                                boxShadow: "0 0 16px rgba(255, 215, 0, 0.75)",
+                                background: "linear-gradient(180deg, #2c2007 0%, #130d02 100%)",
+                                border: "3px solid #ffd700",
+                                boxShadow: "0 0 18px rgba(255, 215, 0, 0.55)",
                                 display: "flex",
                                 alignItems: "center",
                                 justifyContent: "center",
@@ -2236,10 +2236,19 @@ export default function TrialFOTYPage() {
                                   fontStyle: "italic",
                                   fontWeight: "900",
                                   fontSize: "22px",
-                                  color: "#000000",
+                                  color: item.waitingNextMatch
+                                    ? "rgba(255,255,255,0.4)"
+                                    : item.totalScore === 100
+                                      ? "#52c41a"
+                                      : "#ffd700",
+                                  textShadow: item.waitingNextMatch
+                                    ? "none"
+                                    : item.totalScore === 100
+                                      ? "0 0 14px rgba(82, 196, 26, 0.9)"
+                                      : "0 0 12px rgba(255, 215, 0, 0.8)",
                                 }}
                               >
-                                {item.totalScore ?? 0}
+                                {item.waitingNextMatch ? "-" : (item.totalScore ?? 0)}
                               </span>
                             </div>
                           </div>
