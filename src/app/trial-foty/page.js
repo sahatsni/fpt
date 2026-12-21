@@ -355,7 +355,7 @@ export default function TrialFOTYPage() {
   );
   const [sortBy, setSortBy] = useState("rank"); // 'rank' | 'order'
   const [pollSortBy, setPollSortBy] = useState("rank"); // 'order' | 'rank'
-  const [showAwaitingList, setShowAwaitingList] = useState(false);
+  const [showAwaitingList, setShowAwaitingList] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [pollSearchQuery, setPollSearchQuery] = useState("");
   const [warmupSearchQuery, setWarmupSearchQuery] = useState("");
