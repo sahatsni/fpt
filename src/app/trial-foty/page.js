@@ -1968,25 +1968,41 @@ export default function TrialFOTYPage() {
 
                                 {/* Order Pill removed from left; shown on right with Poll & Status */}
 
-                                {/* Contestant Text Info */}
-                                <div style={{ display: "flex", alignItems: "baseline", gap: "8px", overflow: "hidden", whiteSpace: "nowrap" }}>
+                                {/* Contestant Text Info (True Tournament Typography matching fan-of-the-year) */}
+                                <div style={{ display: "flex", alignItems: "baseline", gap: "8px", minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                   <span
                                     style={{
                                       fontStyle: "italic",
                                       fontWeight: "900",
-                                      fontSize: "16px",
+                                      fontSize: "20px",
                                       color: isPlaying ? "#00e5ff" : isTopSafe ? "#ffd700" : "#ffffff",
                                       letterSpacing: "0.5px",
                                     }}
                                   >
-                                    {item.nickname || item.name}
+                                    {item.nickname || item.name?.split(" ")[0]}
                                   </span>
-                                  <span style={{ fontSize: "13px", color: "rgba(255, 255, 255, 0.65)", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                  <span
+                                    style={{
+                                      fontStyle: "italic",
+                                      fontWeight: "700",
+                                      fontSize: "15px",
+                                      color: isTopSafe ? "#ffe885" : "rgba(255, 255, 255, 0.85)",
+                                    }}
+                                  >
                                     {item.name}
                                   </span>
-                                  <span style={{ fontSize: "12px", color: "rgba(255, 255, 255, 0.45)" }}>•</span>
-                                  <span style={{ fontSize: "12px", color: "#67e8f9", fontStyle: "italic", overflow: "hidden", textOverflow: "ellipsis" }}>
-                                    {item.topic}
+                                  <span
+                                    style={{
+                                      fontSize: "12px",
+                                      color: "#80d0ff",
+                                      fontStyle: "normal",
+                                      marginLeft: "6px",
+                                      opacity: 0.85,
+                                      overflow: "hidden",
+                                      textOverflow: "ellipsis",
+                                    }}
+                                  >
+                                    • {item.topic}
                                   </span>
                                 </div>
 
