@@ -304,20 +304,20 @@ function evaluatePlayerStatus(player, denseLeaderboard, targetTotalPlayers = 24)
   const isEliminated = distinctHigherScores >= 5;
 
   let statusClass = "status-contending";
-  let statusLabel = "ลุ้นเข้ารอบ";
+  let statusLabel = "⏳ รอผล";
   let badgeColor = "#38bdf8";
 
   if (isGuaranteedQualified) {
     statusClass = "status-qualified";
-    statusLabel = "การันตี Top 5";
+    statusLabel = "🟢 เข้ารอบ";
     badgeColor = "#4ade80";
   } else if (isEliminated) {
     statusClass = "status-eliminated";
-    statusLabel = "ตกรอบ";
+    statusLabel = "🔴 ตกรอบ";
     badgeColor = "#f87171";
   } else if ((player.rank || 99) <= 5) {
     statusClass = "status-top5";
-    statusLabel = "อยู่ในเกณฑ์ Top 5";
+    statusLabel = "⏳ รอผล";
     badgeColor = "#fbbf24";
   }
 
