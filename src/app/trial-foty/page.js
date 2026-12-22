@@ -207,17 +207,20 @@ function calculateDenseRanks(items) {
   }));
 
   const completed = [];
-  const activeOrWaiting = [];
+  const playingList = [];
+  const waitingList = [];
 
   playedWithOrder.forEach((item) => {
     const s = item.scores || {};
     const has4 = ["3sec", "qa", "jigsaw", "attribute"].every(
       (k) => s[k] !== null && s[k] !== undefined && s[k] !== "" && s[k] !== "-"
     );
-    if (!item.isPlaying && !item.waitingNextMatch && has4) {
+    if (item.isPlaying) {
+      playingList.push(item);
+    } else if (!item.waitingNextMatch && has4) {
       completed.push(item);
     } else {
-      activeOrWaiting.push(item);
+      waitingList.push(item);
     }
   });
 
@@ -229,7 +232,7 @@ function calculateDenseRanks(items) {
     return (a.playOrder || 999) - (b.playOrder || 999);
   });
 
-  // Dense ranking
+  // Dense ranking for completed players
   let currentDenseRank = 1;
   const completedWithRank = completed.map((item, idx) => {
     if (idx > 0 && item.totalScore < completed[idx - 1].totalScore) {
@@ -238,25 +241,49 @@ function calculateDenseRanks(items) {
     return {
       ...item,
       rank: currentDenseRank,
-      tableOrder: idx + 1,
     };
   });
 
-  // Sort active/waiting: isPlaying first, then by playOrder
-  activeOrWaiting.sort((a, b) => {
-    if (Boolean(a.isPlaying) !== Boolean(b.isPlaying)) {
-      return a.isPlaying ? -1 : 1;
+  const top5Completed = completedWithRank.filter((c) => c.rank <= 5);
+  const belowTop5Completed = completedWithRank.filter((c) => c.rank > 5);
+  const rank5Item = top5Completed[top5Completed.length - 1];
+  const hasFullTop5 = Boolean(rank5Item && rank5Item.rank === 5);
+
+  const playingTop5 = [];
+  const playingAtCutoff = [];
+
+  playingList.forEach((p) => {
+    const sc = Number(p.totalScore) || 0;
+    const isInTop5 = hasFullTop5 ? sc >= (Number(rank5Item.totalScore) || 0) : sc > 0;
+    if (isInTop5) {
+      const distinctAbove = new Set(
+        completed.filter((c) => (Number(c.totalScore) || 0) > sc).map((c) => Number(c.totalScore) || 0)
+      ).size;
+      playingTop5.push({ ...p, rank: Math.min(5, 1 + distinctAbove) });
+    } else {
+      playingAtCutoff.push({ ...p, rank: null });
     }
-    return (Number(a.playOrder) || 999) - (Number(b.playOrder) || 999);
   });
 
-  const activeWithRank = activeOrWaiting.map((item, idx) => ({
-    ...item,
-    rank: null,
-    tableOrder: completedWithRank.length + idx + 1,
-  }));
+  const combinedTop5 = [...top5Completed, ...playingTop5].sort((a, b) => {
+    if ((Number(b.totalScore) || 0) !== (Number(a.totalScore) || 0)) {
+      return (Number(b.totalScore) || 0) - (Number(a.totalScore) || 0);
+    }
+    if (Boolean(a.isPlaying) !== Boolean(b.isPlaying)) {
+      return a.isPlaying ? 1 : -1;
+    }
+    return (a.playOrder || 999) - (b.playOrder || 999);
+  });
 
-  return [...completedWithRank, ...activeWithRank];
+  waitingList.sort((a, b) => (Number(a.playOrder) || 999) - (Number(b.playOrder) || 999));
+  const waitingWithRank = waitingList.map((item) => ({ ...item, rank: null }));
+
+  return [...combinedTop5, ...playingAtCutoff, ...belowTop5Completed, ...waitingWithRank].map(
+    (item, idx) => ({
+      ...item,
+      tableOrder: idx + 1,
+    })
+  );
 }
 
 // ─── Mathematical Qualification Evaluator matching page.js ───────────────────
