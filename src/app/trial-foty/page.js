@@ -287,17 +287,20 @@ function evaluatePlayerStatus(player, denseLeaderboard, targetTotalPlayers = 24)
   const remainingPlayers = Math.max(0, targetTotalPlayers - currentCompletedCount);
   const myScore = Number(player.totalScore) || 0;
 
-  const strictlyHigherCompleted = completed.filter((p) => (Number(p.totalScore) || 0) > myScore).length;
-  const sameScoreCompleted = completed.filter((p) => (Number(p.totalScore) || 0) === myScore && p.id !== player.id).length;
+  const distinctHigherScores = new Set(
+    completed
+      .filter((p) => (Number(p.totalScore) || 0) > myScore)
+      .map((p) => Number(p.totalScore) || 0)
+  ).size;
 
-  // Worst-case scenario: all remaining contestants score higher than me
-  const worstCaseHigher = strictlyHigherCompleted + remainingPlayers;
+  // Worst-case scenario: all remaining contestants score distinct higher scores than me
+  const worstCaseHigher = distinctHigherScores + remainingPlayers;
 
-  // Guaranteed qualified (lock top 5)
+  // Guaranteed qualified (lock top 5 under dense ranking)
   const isGuaranteedQualified = worstCaseHigher < 5;
 
-  // Mathematically eliminated: strictly 5 or more players have already scored higher
-  const isEliminated = strictlyHigherCompleted >= 5;
+  // Mathematically eliminated: 5 or more distinct higher scores already exist (dense rank >= 6)
+  const isEliminated = distinctHigherScores >= 5;
 
   let statusClass = "status-contending";
   let statusLabel = "ลุ้นเข้ารอบ";
@@ -613,9 +616,7 @@ export default function TrialFOTYPage() {
 
   // Top 5 Finalist Spotlight List
   const top5Contestants = useMemo(() => {
-    return denseRankedLeaderboard
-      .filter((c) => c.rank !== null && c.rank <= 5)
-      .slice(0, 5);
+    return denseRankedLeaderboard.filter((c) => typeof c.rank === "number" && c.rank <= 5);
   }, [denseRankedLeaderboard]);
 
   const pollRankMap = useMemo(() => {
@@ -810,6 +811,7 @@ export default function TrialFOTYPage() {
   // Stats for HUD Ticker
   const targetN = contestants.length || 24;
   const currentN = denseRankedLeaderboard.filter((p) => p.rank !== null && !p.isPlaying && !p.waitingNextMatch).length;
+  const allCompleted = currentN >= targetN && targetN > 0;
   const qualifiedCount = denseRankedLeaderboard.filter(
     (p) => evaluatePlayerStatus(p, denseRankedLeaderboard, targetN).isGuaranteedQualified
   ).length;
@@ -1441,6 +1443,195 @@ export default function TrialFOTYPage() {
               </div>
             ) : (
               <div>
+                {/* Top 5 Finalist Showcase Cards / Grand Congratulations Section */}
+                {top5Contestants.length > 0 && (
+                  <div style={{ marginBottom: "36px" }}>
+                    {allCompleted ? (
+                      <div
+                        style={{
+                          background: "linear-gradient(135deg, rgba(255, 215, 0, 0.16) 0%, rgba(10, 25, 47, 0.95) 50%, rgba(0, 229, 255, 0.12) 100%)",
+                          border: "2px solid #ffd700",
+                          borderRadius: "20px",
+                          padding: "24px 20px",
+                          marginBottom: "20px",
+                          textAlign: "center",
+                          boxShadow: "0 0 35px rgba(255, 215, 0, 0.25)",
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "8px",
+                            padding: "6px 20px",
+                            borderRadius: "30px",
+                            background: "linear-gradient(90deg, #ffd700 0%, #ff9900 100%)",
+                            color: "#030814",
+                            fontWeight: "900",
+                            fontSize: "14px",
+                            marginBottom: "10px",
+                            boxShadow: "0 4px 15px rgba(255, 215, 0, 0.4)",
+                          }}
+                        >
+                          <span>🎉</span> ขอแสดงความยินดีกับผู้ผ่านเข้ารอบชิงชนะเลิศ (Top 5 Finalists) <span>👑</span>
+                        </div>
+                        <h3 style={{ fontSize: "22px", fontWeight: "900", color: "#ffffff", margin: "0 0 6px 0" }}>
+                          สุดยอดแฟนพันธุ์แท้ 5 อันดับแรก ผ่านเข้าสู่รอบชิงชนะเลิศแห่งปี 2026!
+                        </h3>
+                        <p style={{ fontSize: "14px", color: "rgba(255, 255, 255, 0.8)", margin: "0 auto", maxWidth: "680px", lineHeight: "1.5" }}>
+                          การแข่งขันรอบคัดเลือกเสร็จสิ้นสมบูรณ์ ขอแสดงความยินดีกับผู้เข้าแข่งขันที่มีคะแนนสูงสุด 5 อันดับแรก ที่ได้ผ่านเข้าสู่รอบชิงชนะเลิศเพื่อชิงตำแหน่งสุดยอดแฟนพันธุ์แท้แห่งปี 2026
+                        </p>
+                      </div>
+                    ) : (
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px", flexWrap: "wrap", gap: "8px" }}>
+                        <h3 style={{ fontSize: "18px", fontWeight: "800", color: "#ffd700", display: "flex", alignItems: "center", gap: "8px", margin: 0 }}>
+                          <span>🌟</span> โถง 5 คนสุดท้าย (Top 5 Finalists Spotlight)
+                        </h3>
+                        <span style={{ fontSize: "12px", color: "rgba(255,255,255,0.5)" }}>คลิกที่การ์ดเพื่อดูสถิติเจาะลึก</span>
+                      </div>
+                    )}
+
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+                        gap: "14px",
+                      }}
+                    >
+                      {top5Contestants.map((c) => {
+                        const st = evaluatePlayerStatus(c, denseRankedLeaderboard, targetN);
+                        const isRank1 = c.rank === 1;
+                        return (
+                          <div
+                            key={c.id}
+                            onClick={() => openSpotlightModal(c)}
+                            style={{
+                              background: isRank1
+                                ? "linear-gradient(150deg, rgba(255, 215, 0, 0.2) 0%, rgba(20, 25, 45, 0.95) 100%)"
+                                : "linear-gradient(150deg, rgba(0, 229, 255, 0.1) 0%, rgba(10, 20, 38, 0.95) 100%)",
+                              border: isRank1
+                                ? "2.5px solid #ffd700"
+                                : allCompleted
+                                  ? "1.5px solid rgba(255, 215, 0, 0.5)"
+                                  : "1px solid rgba(0, 229, 255, 0.35)",
+                              borderRadius: "16px",
+                              padding: "18px 14px",
+                              textAlign: "center",
+                              cursor: "pointer",
+                              position: "relative",
+                              transition: "all 0.25s ease",
+                              boxShadow: isRank1 ? "0 8px 30px rgba(255, 215, 0, 0.3)" : "0 4px 20px rgba(0,0,0,0.4)",
+                            }}
+                          >
+                            <div
+                              style={{
+                                position: "absolute",
+                                top: "10px",
+                                left: "10px",
+                                padding: "2px 8px",
+                                borderRadius: "10px",
+                                fontSize: "11px",
+                                fontWeight: "900",
+                                background: isRank1 ? "#ffd700" : allCompleted ? "rgba(255, 215, 0, 0.25)" : "rgba(0, 229, 255, 0.2)",
+                                color: isRank1 ? "#000" : allCompleted ? "#ffd700" : "#00e5ff",
+                              }}
+                            >
+                              {c.rank === 1 ? "🥇 NO. 1" : c.rank === 2 ? "🥈 NO. 2" : c.rank === 3 ? "🥉 NO. 3" : `NO. ${c.rank}`}
+                            </div>
+
+                            <div
+                              style={{
+                                width: "70px",
+                                height: "70px",
+                                borderRadius: "50%",
+                                margin: "12px auto 10px",
+                                overflow: "hidden",
+                                border: isRank1 ? "3px solid #ffd700" : allCompleted ? "2.5px solid #ffd700" : "2px solid #00e5ff",
+                                boxShadow: isRank1
+                                  ? "0 0 16px rgba(255, 215, 0, 0.6)"
+                                  : allCompleted
+                                    ? "0 0 14px rgba(255, 215, 0, 0.4)"
+                                    : "0 0 10px rgba(0, 229, 255, 0.4)",
+                                background: "#081020",
+                              }}
+                            >
+                              {c.image ? (
+                                <img
+                                  src={getOptimizedImageUrl(c.image, 160)}
+                                  alt={c.name}
+                                  referrerPolicy="no-referrer"
+                                  loading="lazy"
+                                  decoding="async"
+                                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                />
+                              ) : (
+                                <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "28px" }}>
+                                  👤
+                                </div>
+                              )}
+                            </div>
+
+                            <h4 style={{ fontSize: "15px", fontWeight: "800", color: "#fff", margin: "0 0 2px" }}>
+                              {c.nickname ? `${c.nickname} (${c.name})` : c.name}
+                            </h4>
+                            <p
+                              style={{
+                                fontSize: "12px",
+                                color: "#80d0ff",
+                                margin: "0 0 10px",
+                                whiteSpace: "nowrap",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                              }}
+                            >
+                              {c.waitingNextMatch ? "รอลุ้นผลในวันแข่งขันถัดไป" : c.topic}
+                            </p>
+
+                            <div
+                              style={{
+                                fontSize: "24px",
+                                fontWeight: "900",
+                                fontFamily: "var(--font-num)",
+                                color: isRank1 ? "#ffd700" : allCompleted ? "#ffd700" : "#00e5ff",
+                                textShadow: "0 0 12px currentColor",
+                              }}
+                            >
+                              {c.totalScore ?? 0}{" "}
+                              <span style={{ fontSize: "12px", fontWeight: "600", fontFamily: "var(--font-th)", color: "rgba(255,255,255,0.6)" }}>
+                                คะแนน
+                              </span>
+                            </div>
+
+                            <div style={{ marginTop: "8px" }}>
+                              <span
+                                style={{
+                                  fontSize: "11px",
+                                  padding: "3px 8px",
+                                  borderRadius: "12px",
+                                  fontWeight: "700",
+                                  background: allCompleted
+                                    ? "rgba(34, 197, 94, 0.25)"
+                                    : st.isGuaranteedQualified
+                                      ? "rgba(34, 197, 94, 0.2)"
+                                      : "rgba(99, 102, 241, 0.2)",
+                                  color: allCompleted ? "#86efac" : st.isGuaranteedQualified ? "#86efac" : "#a5b4fc",
+                                  border: allCompleted
+                                    ? "1px solid #22c55e"
+                                    : st.isGuaranteedQualified
+                                      ? "1px solid #22c55e"
+                                      : "1px solid rgba(129, 140, 248, 0.4)",
+                                }}
+                              >
+                                {allCompleted ? "👑 เข้ารอบชิงชนะเลิศ" : st.statusLabel}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {/* Filter & Search Control Bar */}
                 <div
                   style={{
@@ -1780,7 +1971,7 @@ export default function TrialFOTYPage() {
                         prevItem &&
                         Number(prevItem.rank) <= 5 &&
                         prevItem.rank !== null &&
-                        (item.rank === null || Number(item.rank) > 5 || Number(item.tableOrder) > 5);
+                        (item.rank === null || Number(item.rank) > 5);
 
                       return (
                         <Fragment key={item.id}>
