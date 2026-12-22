@@ -1513,7 +1513,7 @@ export default function TrialFOTYPage() {
                     ) : (
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px", flexWrap: "wrap", gap: "8px" }}>
                         <h3 style={{ fontSize: "18px", fontWeight: "800", color: "#ffd700", display: "flex", alignItems: "center", gap: "8px", margin: 0 }}>
-                          <span>🌟</span> โถง 5 คนสุดท้าย (Top 5 Finalists Spotlight)
+                          <span>🌟</span> โถง 5 อันดับแรก (Top 5 Finalists Spotlight)
                         </h3>
                         <span style={{ fontSize: "12px", color: "rgba(255,255,255,0.5)" }}>คลิกที่การ์ดเพื่อดูสถิติเจาะลึก</span>
                       </div>
@@ -2105,12 +2105,16 @@ export default function TrialFOTYPage() {
                                   ? "2.5px solid #00e5ff"
                                   : isTopSafe
                                     ? "2.5px solid #fff566"
-                                    : "2.5px solid rgba(255, 255, 255, 0.3)",
+                                    : isEliminated
+                                      ? "2.5px solid #ff4d4f"
+                                      : "2.5px solid rgba(255, 255, 255, 0.3)",
                                 boxShadow: isPlaying
                                   ? "0 0 14px rgba(0, 229, 255, 0.7)"
                                   : isTopSafe
                                     ? "0 0 14px rgba(255, 215, 0, 0.6)"
-                                    : "0 0 6px rgba(0,0,0,0.5)",
+                                    : isEliminated
+                                      ? "0 0 14px rgba(255, 77, 79, 0.45)"
+                                      : "0 0 6px rgba(0,0,0,0.5)",
                                 display: "flex",
                                 alignItems: "center",
                                 justifyContent: "center",
