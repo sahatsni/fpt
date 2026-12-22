@@ -292,6 +292,7 @@ function evaluatePlayerStatus(player, denseLeaderboard, targetTotalPlayers = 24)
       .filter((p) => (Number(p.totalScore) || 0) > myScore)
       .map((p) => Number(p.totalScore) || 0)
   ).size;
+  const sameScoreCompleted = completed.filter((p) => (Number(p.totalScore) || 0) === myScore && p.id !== player.id).length;
 
   // Worst-case scenario: all remaining contestants score distinct higher scores than me
   const worstCaseHigher = distinctHigherScores + remainingPlayers;
