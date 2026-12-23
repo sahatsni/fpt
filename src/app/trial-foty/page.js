@@ -292,20 +292,24 @@ function evaluatePlayerStatus(player, denseLeaderboard, targetTotalPlayers = 24)
   if (player.isPlaying) {
     return {
       statusClass: "status-playing",
-      statusLabel: "กำลังแข่งขัน (LIVE)",
+      statusLabel: "🔴 กำลังแข่ง",
       badgeColor: "#00e5ff",
       isGuaranteedQualified: false,
       isEliminated: false,
+      reason: "กำลังแข่งขันอยู่บนเวทีในขณะนี้",
     };
   }
 
   if (player.waitingNextMatch || player.rank === null) {
     return {
       statusClass: "status-waiting",
-      statusLabel: player.waitingNextMatch ? "รอลุ้นผลรอบถัดไป" : "รอลงแข่งขัน",
+      statusLabel: player.waitingNextMatch ? "⏳ รอลุ้นผล" : "⏳ รอแข่ง",
       badgeColor: "#818cf8",
       isGuaranteedQualified: false,
       isEliminated: false,
+      reason: player.waitingNextMatch
+        ? "รอลุ้นผลการแข่งขันในวันแข่งขันถัดไป (ยังไม่เปิดเผยข้อมูล)"
+        : "ยังไม่ได้เริ่มต้นการแข่งขัน (คะแนนเต็มสูงสุดที่เป็นไปได้คือ 100 คะแนน)",
     };
   }
 
@@ -333,19 +337,23 @@ function evaluatePlayerStatus(player, denseLeaderboard, targetTotalPlayers = 24)
   let statusClass = "status-contending";
   let statusLabel = "⏳ รอผล";
   let badgeColor = "#38bdf8";
+  let reason = "รอคะแนนการแข่งขันหมวดถัดไป";
 
   if (isGuaranteedQualified) {
     statusClass = "status-qualified";
     statusLabel = "🟢 เข้ารอบ";
     badgeColor = "#4ade80";
+    reason = "ทำคะแนนการันตีติด 5 อันดับแรกแน่นอนแล้ว (เข้ารอบ)";
   } else if (isEliminated) {
     statusClass = "status-eliminated";
     statusLabel = "🔴 ตกรอบ";
     badgeColor = "#f87171";
+    reason = "มีผู้ทำคะแนนสูงกว่า 5 อันดับแน่นอนแล้ว (ตกรอบ)";
   } else if ((player.rank || 99) <= 5) {
     statusClass = "status-top5";
     statusLabel = "⏳ รอผล";
     badgeColor = "#fbbf24";
+    reason = "กำลังอยู่ในเกณฑ์ 5 อันดับแรก รอลุ้นผลผู้เข้าแข่งขันที่เหลือ";
   }
 
   return {
@@ -356,6 +364,7 @@ function evaluatePlayerStatus(player, denseLeaderboard, targetTotalPlayers = 24)
     isEliminated,
     worstCaseHigher,
     sameScoreCompleted,
+    reason,
   };
 }
 
@@ -4332,12 +4341,12 @@ export default function TrialFOTYPage() {
                 background: "linear-gradient(150deg, #0a1b33 0%, #030814 100%)",
                 border: "2px solid #00e5ff",
                 borderRadius: "24px",
-                maxWidth: "760px",
+                maxWidth: "540px",
                 width: "100%",
                 maxHeight: "90vh",
                 overflowY: "auto",
-                padding: "26px",
-                boxShadow: "0 0 50px rgba(0, 229, 255, 0.4)",
+                padding: "28px 26px 24px",
+                boxShadow: "0 0 50px rgba(0, 229, 255, 0.35)",
                 color: "#ffffff",
                 position: "relative",
                 animation: "spotlightModalZoom 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) forwards",
@@ -4345,271 +4354,283 @@ export default function TrialFOTYPage() {
                 willChange: "transform, opacity",
               }}
             >
-              {/* Modal Header: Avatar & Name on the left, Description on the right */}
-              <div
+              {/* Close Button */}
+              <button
+                type="button"
+                onClick={() => setSelectedSpotlight(null)}
                 style={{
+                  position: "absolute",
+                  top: "18px",
+                  right: "18px",
+                  background: "rgba(255, 255, 255, 0.1)",
+                  border: "none",
+                  borderRadius: "50%",
+                  width: "36px",
+                  height: "36px",
+                  color: "#ffffff",
+                  fontSize: "18px",
+                  cursor: "pointer",
                   display: "flex",
-                  alignItems: "stretch",
-                  justifyContent: "space-between",
-                  gap: "18px",
-                  marginBottom: "20px",
-                  borderBottom: "1px solid rgba(0, 229, 255, 0.2)",
-                  paddingBottom: "16px",
-                  paddingRight: "44px",
-                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  transition: "background 0.15s ease",
                 }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255, 255, 255, 0.25)")}
+                onMouseLeave={(e) => (e.currentTarget.style.background = "rgba(255, 255, 255, 0.1)")}
               >
-                {/* Left: Avatar + Name / Topic */}
-                <div style={{ display: "flex", alignItems: "center", gap: "14px", flexShrink: 0, minWidth: "200px" }}>
-                  <div
-                    style={{
-                      width: "74px",
-                      height: "74px",
-                      borderRadius: "50%",
-                      overflow: "hidden",
-                      border: "2.5px solid #00e5ff",
-                      boxShadow: "0 0 18px rgba(0, 229, 255, 0.5)",
-                      background: "#030814",
-                      flexShrink: 0,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    {selectedSpotlight.image ? (
-                      <img
-                        src={getOptimizedImageUrl(selectedSpotlight.image, 160)}
-                        alt={selectedSpotlight.name}
-                        referrerPolicy="no-referrer"
-                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                      />
-                    ) : (
-                      <span style={{ fontSize: "32px" }}>👤</span>
-                    )}
-                  </div>
+                ✕
+              </button>
 
-                  <div>
-                    <div style={{ fontSize: "22px", fontWeight: "900", color: "#ffd700", lineHeight: "1.2" }}>
-                      {selectedSpotlight.nickname || selectedSpotlight.name}
-                    </div>
-                    <div style={{ fontSize: "14px", color: "rgba(255, 255, 255, 0.8)", marginTop: "3px" }}>
-                      {selectedSpotlight.name}
-                    </div>
-                    <div style={{ fontSize: "13px", color: "#00e5ff", marginTop: "3px", fontWeight: "600" }}>
-                      {selectedSpotlight.topic}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right: ข้อมูลผู้เข้าแข่งขัน (Description) */}
-                {selectedSpotlight.description ? (
-                  <div
-                    style={{
-                      flex: "1 1 240px",
-                      minWidth: "220px",
-                      background: "rgba(0, 229, 255, 0.06)",
-                      border: "1px solid rgba(0, 229, 255, 0.25)",
-                      borderRadius: "12px",
-                      padding: "10px 14px",
-                      display: "flex",
-                      flexDirection: "column",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <div style={{ fontSize: "12px", fontWeight: "800", color: "#00e5ff", marginBottom: "4px", display: "flex", alignItems: "center", gap: "5px" }}>
-                      <span>📝</span> ข้อมูลผู้เข้าแข่งขัน
-                    </div>
-                    <p style={{ margin: 0, fontSize: "13px", color: "rgba(255, 255, 255, 0.9)", lineHeight: "1.5", whiteSpace: "pre-line" }}>
-                      {selectedSpotlight.description}
-                    </p>
-                  </div>
-                ) : null}
-
-                {/* Close Button */}
-                <button
-                  type="button"
-                  onClick={() => setSelectedSpotlight(null)}
+              {/* Centered Header: Avatar, Name, Pills */}
+              <div style={{ textAlign: "center", marginBottom: "20px" }}>
+                <div
                   style={{
-                    position: "absolute",
-                    top: "20px",
-                    right: "20px",
-                    background: "rgba(255, 255, 255, 0.1)",
-                    border: "none",
+                    width: "92px",
+                    height: "92px",
                     borderRadius: "50%",
-                    width: "36px",
-                    height: "36px",
-                    color: "#ffffff",
-                    fontSize: "18px",
-                    cursor: "pointer",
+                    overflow: "hidden",
+                    border: "3px solid #00e5ff",
+                    boxShadow: "0 0 22px rgba(0, 229, 255, 0.55)",
+                    background: "#030814",
+                    margin: "0 auto 14px",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    transition: "background 0.15s ease",
                   }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255, 255, 255, 0.25)")}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = "rgba(255, 255, 255, 0.1)")}
                 >
-                  ✕
-                </button>
-              </div>
-
-              {/* Embedded Video (Google Drive / YouTube) */}
-              {selectedSpotlight.videoUrl ? (
-                <div style={{ marginBottom: "20px" }}>
-                  <div style={{ fontSize: "13px", fontWeight: "800", color: "#ffd700", marginBottom: "8px", display: "flex", alignItems: "center", gap: "6px" }}>
-                    <span>🎬</span> คลิปแนะนำตัว / ผลงาน (Google Drive Video)
-                  </div>
-                  <div
-                    style={{
-                      position: "relative",
-                      width: "100%",
-                      paddingTop: "56.25%",
-                      borderRadius: "14px",
-                      overflow: "hidden",
-                      background: "#000",
-                      border: "1.5px solid rgba(0, 229, 255, 0.4)",
-                      boxShadow: "0 8px 30px rgba(0, 0, 0, 0.7)",
-                    }}
-                  >
-                    <iframe
-                      src={getEmbedVideoUrl(selectedSpotlight.videoUrl)}
-                      style={{
-                        position: "absolute",
-                        top: 0,
-                        left: 0,
-                        width: "100%",
-                        height: "100%",
-                        border: "none",
-                      }}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                      allowFullScreen
-                      title={selectedSpotlight.name}
+                  {selectedSpotlight.image ? (
+                    <img
+                      src={getOptimizedImageUrl(selectedSpotlight.image, 180)}
+                      alt={selectedSpotlight.name}
+                      referrerPolicy="no-referrer"
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
                     />
-                  </div>
+                  ) : (
+                    <span style={{ fontSize: "38px" }}>👤</span>
+                  )}
                 </div>
-              ) : null}
 
-              {/* Scheduled Match Time Banner (only while warm-up is open) */}
-              {showWarmupTable && selectedSpotlight.warmupSchedule && (
+                <h3 style={{ fontSize: "22px", fontWeight: "900", color: "#fff", margin: "0 0 6px" }}>
+                  {selectedSpotlight.waitingNextMatch
+                    ? "รอลุ้นผลในวันแข่งขันถัดไป"
+                    : `${selectedSpotlight.name} ${selectedSpotlight.nickname ? `(${selectedSpotlight.nickname})` : ""}`}
+                </h3>
+
                 <div
                   style={{
-                    background: "linear-gradient(90deg, rgba(255, 136, 0, 0.18) 0%, rgba(20, 10, 4, 0.8) 100%)",
-                    border: "1.5px dashed #ff8800",
-                    borderRadius: "12px",
-                    padding: "10px 16px",
-                    marginBottom: "18px",
                     display: "flex",
+                    gap: "8px",
+                    justifyContent: "center",
                     alignItems: "center",
-                    gap: "10px",
-                    boxShadow: "0 0 14px rgba(255, 136, 0, 0.2)",
+                    flexWrap: "wrap",
+                    marginTop: "8px",
                   }}
                 >
-                  <span style={{ fontSize: "20px" }}>🗓️</span>
-                  <div>
-                    <div style={{ fontSize: "11px", color: "rgba(255, 255, 255, 0.65)", fontWeight: "600" }}>
-                      นัดหมายวัน-เวลาแข่งรอบอุ่นเครื่อง:
-                    </div>
-                    <div style={{ fontSize: "15px", fontWeight: "900", color: "#ffa940", fontStyle: "italic" }}>
-                      {selectedSpotlight.warmupSchedule}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* 4 Category Scores Grid */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "20px" }}>
-                {[
-                  { key: "3sec", label: "⏱️ 3 วินาที", color: "#86efac", bg: "rgba(16, 185, 129, 0.12)", border: "#52c41a" },
-                  { key: "qa", label: "❓ ถาม-ตอบ", color: "#f3f4f6", bg: "rgba(255, 255, 255, 0.08)", border: "#d9d9d9" },
-                  { key: "jigsaw", label: "🧩 จิ๊กซอว์", color: "#fca5a5", bg: "rgba(239, 68, 68, 0.12)", border: "#ff4d4f" },
-                  { key: "attribute", label: "🔍 คุณสมบัติ", color: "#67e8f9", bg: "rgba(0, 229, 255, 0.12)", border: "#00e5ff" },
-                ].map((cat) => (
                   <div
-                    key={cat.key}
                     style={{
-                      background: cat.bg,
-                      border: `1.5px solid ${cat.border}`,
-                      borderRadius: "12px",
-                      padding: "14px",
-                      textAlign: "center",
+                      display: "inline-block",
+                      padding: "4px 14px",
+                      borderRadius: "20px",
+                      background: "rgba(0, 229, 255, 0.15)",
+                      border: "1px solid #00e5ff",
+                      color: "#00e5ff",
+                      fontSize: "13px",
+                      fontWeight: "700",
                     }}
                   >
-                    <div style={{ fontSize: "12px", color: "rgba(255, 255, 255, 0.7)", marginBottom: "4px", fontWeight: "700" }}>
-                      {cat.label}
-                    </div>
-                    <div style={{ fontSize: "24px", fontWeight: "900", color: cat.color }}>
-                      {selectedSpotlight.scores?.[cat.key] ?? "–"}
-                    </div>
+                    หัวข้อ: {selectedSpotlight.waitingNextMatch ? "รอลุ้นผลในวันแข่งขันถัดไป" : selectedSpotlight.topic}
                   </div>
-                ))}
+                  {(selectedSpotlight.playOrder || selectedSpotlight.order) && (
+                    <div
+                      style={{
+                        display: "inline-block",
+                        padding: "4px 14px",
+                        borderRadius: "20px",
+                        background: "rgba(255, 255, 255, 0.08)",
+                        border: "1px solid rgba(255, 255, 255, 0.25)",
+                        color: "rgba(255, 255, 255, 0.85)",
+                        fontSize: "13px",
+                        fontWeight: "700",
+                      }}
+                    >
+                      🎲 ลำดับแข่ง: #{selectedSpotlight.playOrder || selectedSpotlight.order}
+                    </div>
+                  )}
+                  {(() => {
+                    if (selectedSpotlight.waitingNextMatch) return null;
+                    const spPoll = getPollRank(selectedSpotlight);
+                    if (spPoll === null) return null;
+                    return (
+                      <div
+                        style={{
+                          display: "inline-block",
+                          padding: "4px 14px",
+                          borderRadius: "20px",
+                          background: "rgba(255, 215, 0, 0.15)",
+                          border: "1px solid #ffd700",
+                          color: "#ffd700",
+                          fontSize: "13px",
+                          fontWeight: "800",
+                        }}
+                      >
+                        📊 อันดับโพลล์: #{spPoll}
+                      </div>
+                    );
+                  })()}
+                  {(() => {
+                    if (selectedSpotlight.waitingNextMatch) return null;
+                    const spScores = selectedSpotlight.scores || {};
+                    const isCompeted =
+                      ["3sec", "qa", "jigsaw", "attribute"].some(
+                        (k) => spScores[k] !== null && spScores[k] !== undefined && spScores[k] !== ""
+                      ) ||
+                      (Number(selectedSpotlight.totalScore) || 0) > 0 ||
+                      Boolean(selectedSpotlight.isPlaying);
+
+                    if (!isCompeted) {
+                      return (
+                        <div
+                          style={{
+                            display: "inline-block",
+                            padding: "4px 14px",
+                            borderRadius: "20px",
+                            background: "rgba(148, 163, 184, 0.16)",
+                            border: "1px dashed rgba(148, 163, 184, 0.45)",
+                            color: "#cbd5e1",
+                            fontSize: "13px",
+                            fontWeight: "800",
+                          }}
+                        >
+                          ⏳ ยังไม่ได้ลงแข่งขัน (รอคิวแข่ง)
+                        </div>
+                      );
+                    }
+                    return null;
+                  })()}
+                </div>
               </div>
 
-              {/* Total Score Bar */}
+              {/* Score Breakdown (matching main page modal) */}
               <div
                 style={{
-                  background: "linear-gradient(90deg, rgba(0, 229, 255, 0.15) 0%, rgba(255, 215, 0, 0.15) 100%)",
-                  border: "1.5px solid #ffd700",
-                  padding: "16px 20px",
-                  borderRadius: "14px",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: "16px",
+                  background: "rgba(0, 15, 30, 0.7)",
+                  border: "1px solid rgba(0, 229, 255, 0.2)",
+                  borderRadius: "16px",
+                  padding: "16px",
+                  marginBottom: "18px",
                 }}
               >
-                <div>
-                  <div style={{ fontSize: "12px", color: "rgba(255, 255, 255, 0.65)" }}>
-                    {showWarmupTable ? "คะแนนเก็บโพลล์รวม:" : "คะแนนรวมรอบแข่งขันจริง:"}
-                  </div>
-                  <div style={{ fontSize: "14px", fontWeight: "800", color: "#ffffff" }}>
-                    {isScoreHidden ? "🛡️ ซ่อนอันดับ (โหมดกันสปอยล์)" : (selectedSpotlight.rank ? `อันดับที่ #${selectedSpotlight.rank}` : selectedSpotlight.pollRank ? `อันดับโพลล์ #${selectedSpotlight.pollRank}` : "ยังไม่มีอันดับทางการ")}
-                  </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+                  <span style={{ fontSize: "14px", color: "rgba(255,255,255,0.7)" }}>คะแนนรวมสะสม</span>
+                  <span style={{ fontSize: "28px", fontWeight: "900", color: "#ffd700", textShadow: "0 0 14px rgba(255,215,0,0.6)" }}>
+                    {selectedSpotlight.waitingNextMatch ||
+                    selectedSpotlight.isUnplayed ||
+                    (!selectedSpotlight.totalScore && !selectedSpotlight.scores?.["3sec"] && selectedSpotlight.scores?.["3sec"] !== 0)
+                      ? "-"
+                      : (selectedSpotlight.totalScore ?? 0)}{" "}
+                    <span style={{ fontSize: "14px", color: "rgba(255,255,255,0.6)" }}>/ 100</span>
+                  </span>
                 </div>
-                <div style={{ fontSize: "30px", fontWeight: "900", color: "#ffd700" }}>
-                  {selectedSpotlight.totalScore ?? 0} <span style={{ fontSize: "16px", color: "rgba(255,255,255,0.5)" }}>/ 100</span>
+
+                {/* 4 Category Progress Bars */}
+                <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                  {[
+                    { label: "⏱️ 3 วินาที", score: selectedSpotlight.scores?.["3sec"], max: 25 },
+                    { label: "❓ ถาม-ตอบ", score: selectedSpotlight.scores?.qa, max: 25 },
+                    { label: "🧩 จิ๊กซอว์", score: selectedSpotlight.scores?.jigsaw, max: 25 },
+                    { label: "🎯 คุณสมบัติ", score: selectedSpotlight.scores?.attribute, max: 25 },
+                  ].map((cat) => {
+                    const val = cat.score !== null && cat.score !== undefined && cat.score !== "" ? Number(cat.score) : null;
+                    const pct = val !== null ? Math.min(100, (val / cat.max) * 100) : 0;
+                    return (
+                      <div key={cat.label}>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", marginBottom: "4px" }}>
+                          <span style={{ color: "#dbeafe" }}>{cat.label}</span>
+                          <strong style={{ color: val !== null ? "#00e5ff" : "rgba(255,255,255,0.4)" }}>
+                            {val !== null ? `${val} / 25` : "ยังไม่แข่ง"}
+                          </strong>
+                        </div>
+                        <div style={{ width: "100%", height: "8px", background: "rgba(255,255,255,0.1)", borderRadius: "4px", overflow: "hidden" }}>
+                          <div
+                            style={{
+                              width: `${pct}%`,
+                              height: "100%",
+                              background: "linear-gradient(90deg, #00e5ff, #ffd700)",
+                              borderRadius: "4px",
+                              transition: "width 0.5s ease",
+                            }}
+                          ></div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Action / Vote CTA Button */}
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
-                <button
-                  type="button"
-                  onClick={() => setSelectedSpotlight(null)}
-                  style={{
-                    padding: "10px 18px",
-                    borderRadius: "10px",
-                    background: "rgba(255, 255, 255, 0.08)",
-                    border: "1px solid rgba(255, 255, 255, 0.2)",
-                    color: "#ffffff",
-                    fontSize: "13px",
-                    fontWeight: "700",
-                    cursor: "pointer",
-                  }}
-                >
-                  ปิดหน้าต่าง
-                </button>
-                {votingOpen && (
-                  <Link
-                    href="/trial-foty/vote"
+              {/* Evaluation Analysis */}
+              {(() => {
+                const st = evaluatePlayerStatus(selectedSpotlight, denseRankedLeaderboard, targetN);
+                const isPlaying = st.statusClass === "status-playing";
+                return (
+                  <div
                     style={{
-                      padding: "10px 22px",
-                      borderRadius: "10px",
-                      background: "linear-gradient(90deg, #ffd700 0%, #ff8800 100%)",
-                      color: "#030812",
+                      padding: "12px 16px",
+                      borderRadius: "12px",
+                      background: isPlaying
+                        ? "rgba(0, 229, 255, 0.12)"
+                        : st.isGuaranteedQualified
+                          ? "rgba(34, 197, 94, 0.15)"
+                          : st.isEliminated
+                            ? "rgba(239, 68, 68, 0.15)"
+                            : "rgba(99, 102, 241, 0.18)",
+                      border: `1px solid ${
+                        isPlaying
+                          ? "#00e5ff"
+                          : st.isGuaranteedQualified
+                            ? "#22c55e"
+                            : st.isEliminated
+                              ? "#ef4444"
+                              : "#818cf8"
+                      }`,
+                      boxShadow: isPlaying ? "0 0 16px rgba(0, 229, 255, 0.45)" : "none",
                       fontSize: "13px",
-                      fontWeight: "900",
-                      textDecoration: "none",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "6px",
-                      boxShadow: "0 0 16px rgba(255, 215, 0, 0.4)",
+                      color: "#fff",
                     }}
                   >
-                    <span>🗳️ ไปที่หน้าลงคะแนนโหวต Trial</span>
-                    <span>→</span>
-                  </Link>
-                )}
-              </div>
+                    <div
+                      style={{
+                        fontWeight: "800",
+                        marginBottom: "4px",
+                        color: isPlaying ? "#00e5ff" : st.isGuaranteedQualified ? "#86efac" : st.isEliminated ? "#fca5a5" : "#a5b4fc",
+                      }}
+                    >
+                      สถานะ: {st.statusLabel}
+                    </div>
+                    <div style={{ fontSize: "12px", color: "rgba(255,255,255,0.85)", lineHeight: "1.4" }}>
+                      {st.reason || "รอคะแนนการแข่งขันหมวดถัดไป"}
+                    </div>
+                  </div>
+                );
+              })()}
+
+              <button
+                type="button"
+                onClick={() => setSelectedSpotlight(null)}
+                style={{
+                  width: "100%",
+                  marginTop: "16px",
+                  padding: "10px",
+                  borderRadius: "10px",
+                  background: "rgba(255,255,255,0.1)",
+                  border: "none",
+                  color: "#fff",
+                  fontSize: "14px",
+                  fontWeight: "700",
+                  cursor: "pointer",
+                }}
+              >
+                ปิดหน้าต่าง
+              </button>
             </div>
           </div>
         )}
