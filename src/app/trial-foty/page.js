@@ -619,10 +619,10 @@ export default function TrialFOTYPage() {
     list.forEach((c, idx) => {
       cols[idx % colCount].push(c);
     });
-    const minRows = Math.max(5, Math.ceil(list.length / colCount));
+    const minRows = Math.max(10, Math.ceil(list.length / colCount) * 2);
     return cols.map((col) => {
       if (col.length === 0) return [];
-      let expanded = [...col];
+      let expanded = [...col, ...col];
       while (expanded.length < minRows) {
         expanded = [...expanded, ...col];
       }
@@ -938,12 +938,12 @@ export default function TrialFOTYPage() {
         <div
           style={{
             position: "absolute",
-            inset: "-45px 0",
+            inset: "-20px 0",
             width: "100%",
             display: "grid",
             gridTemplateColumns: "repeat(8, 1fr)",
-            gap: "10px",
-            padding: "0 14px",
+            gap: "6px",
+            padding: "0 8px",
             opacity: contestants.length > 0 ? 0.22 : 0,
             transition: "opacity 0.5s ease-in-out",
             pointerEvents: "none",
@@ -964,7 +964,7 @@ export default function TrialFOTYPage() {
                 style={{
                   display: "flex",
                   flexDirection: "column",
-                  gap: "10px",
+                  gap: "6px",
                   willChange: "transform",
                 }}
               >
