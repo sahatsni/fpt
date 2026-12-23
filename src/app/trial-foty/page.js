@@ -610,21 +610,23 @@ export default function TrialFOTYPage() {
     };
   }, []);
 
-  // Compute 6 Floating Hero Columns (using real contestants data, avoiding stale build-time fallbacks)
+  // Compute 8 Floating Hero Columns tailored for 40 contestants (8 cols x 5 rows = 40)
   const heroColumns = useMemo(() => {
     const list = contestants && contestants.length > 0 ? contestants : [];
-    if (list.length === 0) return [[], [], [], [], [], []];
-    const cols = [[], [], [], [], [], []];
+    const colCount = 8;
+    if (list.length === 0) return Array.from({ length: colCount }, () => []);
+    const cols = Array.from({ length: colCount }, () => []);
     list.forEach((c, idx) => {
-      cols[idx % 6].push(c);
+      cols[idx % colCount].push(c);
     });
+    const minRows = Math.max(5, Math.ceil(list.length / colCount));
     return cols.map((col) => {
       if (col.length === 0) return [];
       let expanded = [...col];
-      while (expanded.length < 6) {
+      while (expanded.length < minRows) {
         expanded = [...expanded, ...col];
       }
-      return expanded.slice(0, 6);
+      return expanded;
     });
   }, [contestants]);
 
@@ -709,7 +711,8 @@ export default function TrialFOTYPage() {
           if (
             statusFilter === "waiting" &&
             evalStatus.statusClass !== "status-waiting" &&
-            evalStatus.statusClass !== "status-contending"
+            evalStatus.statusClass !== "status-contending" &&
+            evalStatus.statusClass !== "status-top5"
           ) {
             return false;
           }
@@ -931,14 +934,14 @@ export default function TrialFOTYPage() {
           }}
         />
 
-        {/* 6 Vertical Floating Columns of Contestant Photos (Background Wall) */}
+        {/* 8 Vertical Floating Columns of Contestant Photos (40-player Background Wall) */}
         <div
           style={{
             position: "absolute",
             inset: "-45px 0",
             width: "100%",
             display: "grid",
-            gridTemplateColumns: "repeat(6, 1fr)",
+            gridTemplateColumns: "repeat(8, 1fr)",
             gap: "10px",
             padding: "0 14px",
             opacity: contestants.length > 0 ? 0.22 : 0,
